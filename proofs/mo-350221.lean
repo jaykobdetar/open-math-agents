@@ -1,18 +1,28 @@
 import OMAStatements.S_mo_350221
 
 /-!
-# Roughness one at every interior point
+# A continuously differentiable function of roughness one everywhere
 
-The absolute remainder, the displacement in the integrand and the puncture
-at the centre follow the interpretation in @deepqntm's proposed statement
-in PR 185612 (its definitions are used unchanged). The problem is by
-James Baxter. This proof is for the differentiable question.
+James Baxter asks both the differentiable and continuously differentiable
+questions. The theorem Rough.continuous_example below answers both, with
+a C¹ function on the whole line. The final declaration specializes it to
+the exact main in @deepqntm's proposed statement in PR 185612. We use that
+statement unchanged, including its displacement, absolute value and puncture
+conventions.
 
-At each scale we build finitely many waves. Each new wave is inserted
-where all previous peaks were low. Either one peak forces near-saturation
-on both sides at a first crossing, or the negative offsets accumulate
-enough to force it. Costs are summable in the uniform derivative norm.
-We revisit a countable list of possible exceptional points by diagonalization.
+A level crossing with near-saturation on both sides of a first crossing
+suffices. In one finite stage we superimpose C¹ waves. At a high peak one
+wave provides a crossing. At the remaining points the offsets of the
+derivatives accumulate in one direction, while at comparable radii the
+variation of the secant slopes stays bounded. This gives a crossing after
+finitely many waves.
+
+The transition between regions is essential. We put shallow dips at the
+finitely many boundary points at many separated scales. The derivative
+then reaches the full offset at the boundary but all secants still vary
+slowly with scale. This lets the rapidly oscillating part turn off
+continuously without losing the estimate. Finally a uniform derivative
+limit preserves the crossings.
 
 Source: https://mathoverflow.net/questions/350221
 Credit: @jaykobdetar
@@ -22,6 +32,11 @@ open Filter Topology Set MeasureTheory OMA.S_mo_350221
 
 noncomputable section
 namespace Rough
+
+
+/-! ## First crossings and the integral criterion -/
+
+section
 
 def sec (f : ℝ → ℝ) (p h : ℝ) := (f (p + h) - f p) / h
 def err (f : ℝ → ℝ) (p h : ℝ) := rem f p h / h
@@ -153,14 +168,9 @@ lemma window_info (hf : Differentiable ℝ f) (hp : 0 < min p (1-p)) (he : 0 < e
     · exact ⟨_, abs_of_pos hpos, h⟩
     · exact ⟨_, (abs_neg _).trans (abs_of_pos hpos), h⟩
 
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -253,14 +263,11 @@ lemma full_of_hit (hf : Differentiable ℝ f) (hp : p ∈ Ioo (0:ℝ) 1)
     ⟨by simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos he] using he'.trans hbound.1, he⟩)
   nlinarith [hbound.2.2.2]
 
-end Rough
 end
 
+/-! ## The power tent -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -403,14 +410,9 @@ lemma sec_compress (ha : 0 < a) (hp : 0 ≤ p) (hp' : p ≤ 1)
   rw [← Real.mul_rpow ht.le (tent_nn _)]
   exact Real.rpow_le_rpow (mul_nonneg ht.le (tent_nn _)) h1 ha.le
 
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -506,14 +508,9 @@ lemma wide_right (ha : 0 < a) (hp : 0 < p) (hp' : p ≤ 1)
   rw [hs] at hr
   linarith [mul_lt_mul_of_pos_right hc' hs0]
 
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -637,14 +634,9 @@ lemma Shape.ramp (P : Shape b a H c) (hp : 0 < p) (hp' : p ≤ 1)
   · nlinarith [neg_le_abs (X v)]
   · nlinarith [le_abs_self (X v)]
 
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -724,14 +716,11 @@ lemma Shape.all_peaks {H s : ℝ} (P : Shape b a H c)
       (prim_has P.exp_pos p).deriv, href, hs]
     simp
 
-end Rough
 end
 
+/-! ## A cell with affine ends -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -746,23 +735,8 @@ structure Cell (b μ c : ℝ) (F : ℝ → ℝ) : Prop where
   bound : ∀ p, |deriv F p| ≤ 1
   left : ∀ p ≤ 1/10, F p = -μ*p
   right : ∀ p ≥ 9/10, F p = -μ*(p-1)
-  levels : {p | deriv F p = -μ/2}.Countable
   strong : ∀ p, -μ/2 ≤ deriv F p →
     p ∈ Icc (1/3:ℝ) (2/3) ∧ Robust (10*b) (1/3) 2 c (err F p)
-
-lemma peak_unique (ha : 0 < a) {x y : ℝ} (hxy : peak a x = peak a y)
-    (hp : 0 < peak a y) : x = y ∨ x = 2-y := by
-  have ht : tent x = tent y := by
-    rcases lt_trichotomy (tent x) (tent y) with hl|hl|hl
-    · exact False.elim ((Real.rpow_lt_rpow (tent_nn x) hl ha).ne hxy)
-    · exact hl
-    · exact False.elim ((Real.rpow_lt_rpow (tent_nn y) hl ha).ne hxy.symm)
-  have hq : 0 < tent y := by
-    by_contra! hq
-    rw [peak, hq.antisymm (tent_nn _), Real.zero_rpow ha.ne'] at hp
-    exact lt_irrefl _ hp
-  unfold tent at ht hq
-  grind
 
 lemma cell_exists (hb : 0 < b) (hb' : b < 1/100) :
     ∃ μ c F, Cell b μ c F := by
@@ -790,7 +764,7 @@ lemma cell_exists (hb : 0 < b) (hb' : b < 1/100) :
       (gt_mem_nhds (by rw [peak_eq_zero ha (Or.inl le_rfl)]; exact half_pos hμ))
   obtain ⟨δ,hδ,hδ'⟩ := Metric.mem_nhds_iff.mp hsmall
   refine ⟨μ, δ*(μ/2)/(32*H), F, hμ, hμ', by positivity,
-    fun x => (hd x).differentiableAt, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    fun x => (hd x).differentiableAt, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hF]
     have hc : Continuous z := by unfold z; fun_prop
     exact ((peak_cont ha).comp hc).sub continuous_const
@@ -805,19 +779,6 @@ lemma cell_exists (hb : 0 < b) (hb' : b < 1/100) :
     have hz : 2 ≤ z p := by unfold z; nlinarith
     unfold F μ
     rw [prim_hi ha hz]; ring
-  · rw [hF]
-    by_cases hx : ∃ x, peak a (z x) - μ = -μ/2
-    · obtain ⟨x,hx⟩ := hx
-      apply (show ({x,1-x} : Set ℝ).Countable from (countable_singleton _).insert _).mono
-      intro y hy
-      change peak a (z y) - μ = -μ/2 at hy
-      have hor := peak_unique ha (show peak a (z y) = peak a (z x) by linarith)
-        (show 0 < peak a (z x) by linarith)
-      unfold z at hor
-      rcases hor with h|h
-      · exact .inl (mul_left_cancel₀ hL0.ne' (by linarith))
-      · exact .inr (mul_left_cancel₀ hL0.ne' (by linarith))
-    · exact countable_empty.mono fun x h => (hx ⟨x,h⟩).elim
   · intro x hx
     rw [hF] at hx
     have hs : μ/2 ≤ peak a (z x) := by linarith
@@ -853,262 +814,132 @@ lemma cell_exists (hb : 0 < b) (hb' : b < 1/100) :
       field_simp
       ring
 
-end Rough
 end
 
+/-! ## Uniform estimates on the unit interval -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-/-- Local length scales, including zero outside the region being refined. -/
-structure Gauge (U : Set ℝ) (q : ℝ → ℝ) : Prop where
-  nn : ∀ x, 0 ≤ q x
-  cap : ∀ x, q x ≤ 1
-  pos : ∀ x ∈ U, 0 < q x
-  zero : ∀ x ∉ U, q x = 0
-  near : ∀ x y, q x ≤ q y + |x-y|
+/-- Global C¹ regularity. -/
+structure Smooth (f : ℝ → ℝ) : Prop where
+  diff : Differentiable ℝ f
+  cont : Continuous (deriv f)
 
-variable {U V : Set ℝ} {q R : ℝ → ℝ} {ε : ℝ}
+lemma Smooth.add (hf : Smooth f) (hg : Smooth g) : Smooth (f+g) := by
+  refine ⟨hf.diff.add hg.diff, ?_⟩
+  rw [show deriv (f+g) = deriv f + deriv g from
+    funext fun x => deriv_add (hf.diff x) (hg.diff x)]
+  exact hf.cont.add hg.cont
 
-lemma Gauge.cut (G : Gauge U q) (G' : Gauge V R) (hUV : U ⊆ V) :
-    Gauge U (fun x => min (q x) (R x)) := by
-  refine ⟨fun x => le_min (G.nn _) (G'.nn _), fun x => min_le_of_left_le (G.cap _),
-    fun x hx => lt_min (G.pos _ hx) (G'.pos _ (hUV hx)), ?_, ?_⟩
-  · intro x hx
-    rw [G.zero x hx, min_eq_left (G'.nn x)]
-  · intro x y
-    rw [← min_add_add_right]
-    exact le_min (min_le_of_left_le (G.near _ _)) (min_le_of_right_le (G'.near _ _))
+lemma Smooth.mul (hf : Smooth f) (hg : Smooth g) : Smooth (f*g) := by
+  refine ⟨hf.diff.mul hg.diff, ?_⟩
+  rw [show deriv (f*g) = deriv f * g + f * deriv g from
+    funext fun x => deriv_mul (hf.diff x) (hg.diff x)]
+  exact (hf.cont.mul hg.diff.continuous).add (hf.diff.continuous.mul hg.cont)
 
-/-- Use a Lipschitz choice of radii so that a large cell cannot
-intrude on a small scale needed at a nearby point. -/
-lemma gauges (hf : Differentiable ℝ f) (hU : IsOpen U)
-    (hc : ContinuousOn (deriv f) U) (he : 0 < ε) (hb : 0 < b) (hb1 : b ≤ 1) :
-    ∃ q, Gauge U q ∧ (∀ x, q x ≤ b) ∧
-      ∀ x ∈ U, ∀ u : ℝ, u ≠ 0 → b * |u| ≤ q x → |err f x u| ≤ ε := by
-  let A (x : ℝ) : Set ℝ := {d | 0 ≤ d ∧ d ≤ 1 ∧
-    ∀ y : ℝ, |x-y| < d → y ∈ U ∧
-      ∀ u : ℝ, u ≠ 0 → |x-y| + |u| < d → |err f y u| ≤ ε}
-  let T (x : ℝ) := sSup (A x)
-  have z (x : ℝ) : 0 ∈ A x := ⟨le_rfl, zero_le_one, fun y h => (abs_nonneg _).not_gt h |>.elim⟩
-  have bdd (x : ℝ) : BddAbove (A x) := ⟨1, fun _ h => h.2.1⟩
-  have nn (x : ℝ) : 0 ≤ T x := le_csSup (bdd _) (z _)
-  have cap (x : ℝ) : T x ≤ 1 := csSup_le ⟨_, z _⟩ fun _ h => h.2.1
-  have hp (x : ℝ) (hx : x ∈ U) : 0 < T x := by
-    have hnear : ∀ᶠ y in 𝓝 x, y ∈ U ∧ |deriv f y - deriv f x| < ε/2 :=
-      (show ∀ᶠ y in 𝓝 x, y ∈ U from hU.mem_nhds hx).and (((hc x hx).continuousAt (hU.mem_nhds hx)).tendsto.eventually
-        (by filter_upwards [Metric.ball_mem_nhds (deriv f x) (half_pos he)] with y hy
-            simpa [Metric.mem_ball, Real.dist_eq] using hy))
-    obtain ⟨δ,hδ,hδ'⟩ := Metric.mem_nhds_iff.mp hnear
-    apply lt_of_lt_of_le (lt_min hδ zero_lt_one)
-    apply le_csSup (bdd _)
-    refine ⟨(lt_min hδ zero_lt_one).le, min_le_right _ _, ?_⟩
-    intro y hy
-    have hy' := hδ' (show y ∈ Metric.ball x δ by
-      rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm]; exact (lt_min_iff.mp hy).1)
-    refine ⟨hy'.1, ?_⟩
-    intro u hu hub
-    obtain ⟨v,h1,h2,h3⟩ := sec_mvt hf y hu
-    have hv : |y-v| ≤ |u| := by
-      have h4 : y-|u| ≤ v :=
-        le_trans (le_min (by linarith [abs_nonneg u]) (by linarith [neg_le_abs u])) h1
-      have h5 : v ≤ y+|u| :=
-        le_trans h2 (max_le (by linarith [abs_nonneg u]) (by linarith [le_abs_self u]))
-      exact abs_le.mpr ⟨by linarith, by linarith⟩
-    have hv' := hδ' (show v ∈ Metric.ball x δ by
-      rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm]
-      exact (abs_sub_le x y v).trans_lt
-        ((add_le_add le_rfl hv).trans_lt (lt_min_iff.mp hub).1))
-    rw [err_eq _ _ hu, h3]
-    have hh := abs_sub_le (deriv f v) (deriv f x) (deriv f y)
-    rw [abs_sub_comm (deriv f x)] at hh
-    linarith [hy'.2,hv'.2]
-  have hz (x : ℝ) (hx : x ∉ U) : T x = 0 := by
-    refine le_antisymm (csSup_le ⟨_,z x⟩ ?_) (nn _)
-    intro d hd
-    exact le_of_not_gt fun hh => hx (hd.2.2 x (by simpa using hh)).1
-  have hl (x y : ℝ) : T x ≤ T y + |x-y| := by
-    apply csSup_le ⟨_,z x⟩
-    intro d hd
-    rcases le_total d |x-y| with h|h
-    · linarith [nn y]
-    rw [← sub_le_iff_le_add]
-    apply le_csSup (bdd y)
-    refine ⟨sub_nonneg.mpr h, sub_le_self _ (abs_nonneg _) |>.trans hd.2.1, ?_⟩
-    intro w hw
-    obtain ⟨hw',hw''⟩ := hd.2.2 w (by linarith [abs_sub_le x y w])
-    exact ⟨hw', fun u hu hub => hw'' u hu (by linarith [abs_sub_le x y w])⟩
-  refine ⟨fun x => b * (T x / 2),
-    ⟨fun x => mul_nonneg hb.le (by linarith [nn x]), ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro x
-    nlinarith [cap x]
-  · exact fun x hx => mul_pos hb (half_pos (hp x hx))
-  · intro x hx
-    simp [hz x hx]
-  · intro x y
-    linarith only [mul_le_mul_of_nonneg_left (hl x y) hb.le,
-      mul_le_mul_of_nonneg_right hb1 (abs_nonneg (x-y)), abs_nonneg (x-y)]
-  · intro x
-    nlinarith [cap x]
-  · intro x hx u hu hub
-    have hu' : |u| ≤ T x/2 := (mul_le_mul_iff_right₀ hb).mp hub
-    obtain ⟨d,hd,hd'⟩ := exists_lt_of_lt_csSup ⟨_,z x⟩ (half_lt_self (hp x hx))
-    exact (hd.2.2 x (by simp; linarith [hp x hx])).2 u hu (by simpa using hu'.trans_lt hd')
+lemma Smooth.scale (hf : Smooth f) (k : ℝ) : Smooth (fun x => k*f x) := by
+  refine ⟨hf.diff.const_mul _, ?_⟩
+  rw [show deriv (fun x => k*f x) = fun x => k*deriv f x from
+    funext fun x => deriv_const_mul _ (hf.diff x)]
+  exact hf.cont.const_mul _
 
-end Rough
+lemma Smooth.zero : Smooth (fun _ : ℝ => (0:ℝ)) :=
+  ⟨differentiable_const 0, by simp [continuous_const]⟩
+
+def unitSeg := Icc (0:ℝ) 1
+
+lemma segment_point (hp : p ∈ unitSeg) (hh : |h| ≤ 1) {x : ℝ}
+    (h1 : min p (p+h) ≤ x) (h2 : x ≤ max p (p+h)) :
+    x ∈ Icc (-1:ℝ) 2 ∧ dist x p ≤ |h| := by
+  have hu := abs_le.mp hh
+  obtain ⟨hp1,hp2⟩ := hp
+  have hx : dist x p ≤ |h| := by
+    rw [Real.dist_eq,abs_le]
+    have hm := le_abs_self h
+    have hn := neg_le_abs h
+    rw [min_le_iff] at h1
+    rw [le_max_iff] at h2
+    constructor <;> rcases h1 with h1|h1 <;> rcases h2 with h2|h2 <;> linarith
+  refine ⟨?_,hx⟩
+  rw [Real.dist_eq, abs_le] at hx
+  exact ⟨by linarith,by linarith⟩
+
+lemma Smooth.small (hf : Smooth f) (he : 0 < e) :
+    ∃ r > (0:ℝ), r ≤ 1 ∧ ∀ p ∈ unitSeg, ∀ h : ℝ, h ≠ 0 → |h| ≤ r → |err f p h| ≤ e := by
+  have hu := isCompact_Icc.uniformContinuousOn_of_continuous
+    (hf.cont.continuousOn (s := Icc (-1:ℝ) 2))
+  obtain ⟨d,hd,H⟩ := Metric.uniformContinuousOn_iff.mp hu e he
+  refine ⟨min 1 (d/2),by positivity,min_le_left _ _,?_⟩
+  intro p hp h hn hh
+  obtain ⟨x,hx,hx',heq⟩ := sec_mvt hf.diff p hn
+  obtain ⟨hl,hr⟩ := le_min_iff.mp hh
+  obtain ⟨h1,h2⟩ := segment_point hp hl hx hx'
+  have hp' : p ∈ Icc (-1:ℝ) 2 := ⟨by linarith [hp.1],by linarith [hp.2]⟩
+  rw [err_eq _ _ hn,heq,← Real.dist_eq]
+  exact (H x h1 p hp' (by linarith)).le
+
 end
 
+/-! ## Periodization -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-/- A family of locally finite dyadic intervals. We work with the first
-level at which the cell is short enough everywhere on its closure. -/
-def wd (n : ℕ) : ℝ := (1/2:ℝ)^n
-def base (n : ℕ) (x : ℝ) : ℝ := (⌊x/wd n⌋ : ℝ)*wd n
+variable {F : ℝ → ℝ} {μ x d : ℝ}
 
-lemma wd_pos (n : ℕ) : 0 < wd n := by unfold wd; positivity
+def grid (d x : ℝ) := (⌊x/d⌋ : ℝ)*d
 
-lemma wd_anti : Antitone wd := by
-  intro m n hmn
-  exact pow_le_pow_of_le_one (by norm_num) (by norm_num) hmn
-
-lemma base_mem (n : ℕ) (x : ℝ) : x ∈ Ico (base n x) (base n x + wd n) := by
-  unfold base
-  refine ⟨(le_div_iff₀ (wd_pos n)).mp (Int.floor_le _), ?_⟩
-  have := (div_lt_iff₀ (wd_pos n)).mp (Int.lt_floor_add_one (x/wd n))
+lemma grid_mem (hd : 0 < d) (x : ℝ) : x ∈ Ico (grid d x) (grid d x+d) := by
+  unfold grid
+  refine ⟨(le_div_iff₀ hd).mp (Int.floor_le _), ?_⟩
+  have := (div_lt_iff₀ hd).mp (Int.lt_floor_add_one (x/d))
   simpa only [add_mul, one_mul] using this
 
-lemma base_nest {x y : ℝ} {m n : ℕ} (hm : m ≤ n)
-    (hy : y ∈ Ico (base n x) (base n x + wd n)) : base m y = base m x := by
-  have H : ⌊y/wd n⌋ = ⌊x/wd n⌋ := by
-    unfold base at hy
+lemma grid_same (hd : 0 < d) (hy : p ∈ Ico (grid d x) (grid d x+d)) :
+    grid d p = grid d x := by
+  have H : ⌊p/d⌋ = ⌊x/d⌋ := by
+    unfold grid at hy
     rw [Int.floor_eq_iff]
-    exact ⟨(le_div_iff₀ (wd_pos _)).mpr hy.1,
-      (div_lt_iff₀ (wd_pos _)).mpr (by simpa only [add_mul,one_mul] using hy.2)⟩
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hm
-  have he : wd m = wd (m+k) * ((2^k : ℕ) : ℝ) := by
-    unfold wd
-    push_cast
-    rw [pow_add, mul_assoc, ← mul_pow]
-    norm_num
-  have hx (z : ℝ) : ⌊z/wd m⌋ = ⌊z/wd (m+k)⌋ / ((2^k : ℕ) : ℤ) := by
-    rw [he, ← div_div, Int.floor_div_natCast]
-  unfold base
-  rw [hx, hx, H]
+    exact ⟨(le_div_iff₀ hd).mpr hy.1,
+      (div_lt_iff₀ hd).mpr (by simpa only [add_mul,one_mul] using hy.2)⟩
+  unfold grid
+  rw [H]
 
-variable {U : Set ℝ} {q : ℝ → ℝ} {ε x y : ℝ}
-
-def fine (q : ℝ → ℝ) (ε x : ℝ) (n : ℕ) : Prop :=
-  ∀ y ∈ Icc (base n x) (base n x + wd n), wd n ≤ ε * q y ^ 2
-
-lemma fine_near (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U) :
-    ∃ n : ℕ, ∃ r : ℝ, 0 < r ∧ ∀ y : ℝ, |y-x| < r → y ∈ U ∧ fine q ε y n := by
-  have h := G.pos x hx
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < min (q x/4) (ε*(q x/2)^2)
-    by positivity) (by norm_num : (1/2:ℝ) < 1)
-  change wd n < _ at hn
-  obtain ⟨h1,h2⟩ := lt_min_iff.mp hn
-  refine ⟨n, q x/4, by positivity, fun y hy => ⟨?_, ?_⟩⟩
-  · by_contra hg
-    rw [abs_sub_comm] at hy
-    linarith [G.near x y, G.zero y hg]
-  · intro z hz
-    obtain ⟨hl,hr⟩ := base_mem n y
-    have hzy : |y-z| ≤ wd n := abs_le.mpr ⟨by linarith [hz.2], by linarith [hz.1]⟩
-    rw [abs_sub_comm] at hy
-    have he' : q x/2 ≤ q z := by linarith [G.near x z, abs_sub_le x y z]
-    exact h2.le.trans (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) he' 2) he.le)
-
-open scoped Classical in
-def lvl (q : ℝ → ℝ) (ε x : ℝ) : ℕ :=
-  if h : ∃ n, fine q ε x n then Nat.find h else 0
-
-lemma lvl_le {n : ℕ} (h : fine q ε x n) : lvl q ε x ≤ n := by
-  classical
-  unfold lvl
-  rw [dif_pos (show ∃ n, fine q ε x n from ⟨_,h⟩)]
-  exact Nat.find_min' _ h
-
-lemma lvl_ok (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U) : fine q ε x (lvl q ε x) := by
-  classical
-  obtain ⟨n, r, hr, h⟩ := fine_near G he hx
-  have hex : ∃ m, fine q ε x m := ⟨n, (h x (by simpa using hr)).2⟩
-  rw [lvl, dif_pos hex]
-  exact Nat.find_spec hex
-
-lemma lvl_same (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U)
-    (hy : y ∈ Ico (base (lvl q ε x) x) (base (lvl q ε x) x + wd (lvl q ε x))) :
-    y ∈ U ∧ lvl q ε y = lvl q ε x ∧ base (lvl q ε y) y = base (lvl q ε x) x := by
-  have ho := lvl_ok G he hx
-  have hyy : y ∈ U := by
-    by_contra hn
-    have hb := ho y ⟨hy.1,hy.2.le⟩
-    rw [G.zero y hn, zero_pow (by decide : 2 ≠ 0), mul_zero] at hb
-    exact (wd_pos _).not_ge hb
-  have hf (m : ℕ) (hm : m ≤ lvl q ε x) : fine q ε y m ↔ fine q ε x m := by
-    unfold fine
-    rw [base_nest hm hy]
-  have hl := lvl_le ((hf _ le_rfl).mpr ho)
-  have heq := hl.antisymm (lvl_le ((hf _ hl).mp (lvl_ok G he hyy)))
-  exact ⟨hyy, heq, by rw [heq]; exact base_nest le_rfl hy⟩
-
-end Rough
-end
-
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
-
-variable {U : Set ℝ} {q F : ℝ → ℝ} {ε x μ l d : ℝ}
-
-lemma near_grid (n : ℕ) (x : ℝ) :
-    ∀ᶠ y in 𝓝 x, x ∈ Icc (base n y) (base n y + wd n) := by
-  let k : ℤ := ⌊x/wd n⌋
-  have hd := wd_pos n
-  have hc : Continuous (fun y : ℝ => y / wd n) := continuous_id.div_const _
-  have hu : ∀ᶠ y in 𝓝 x, y/wd n < (k : ℝ) + 1 :=
+lemma near_grid (hd : 0 < d) (x : ℝ) :
+    ∀ᶠ y in 𝓝 x, x ∈ Icc (grid d y) (grid d y + d) := by
+  let k : ℤ := ⌊x/d⌋
+  have hc : Continuous (fun y : ℝ => y / d) := continuous_id.div_const _
+  have hu : ∀ᶠ y in 𝓝 x, y/d < (k : ℝ) + 1 :=
     hc.continuousAt.tendsto.eventually (gt_mem_nhds (Int.lt_floor_add_one _))
-  have hl : (k : ℝ) ≤ x/wd n := Int.floor_le _
+  have hl : (k : ℝ) ≤ x/d := Int.floor_le _
   rcases hl.eq_or_lt with he|he
-  · have hll : ∀ᶠ y in 𝓝 x, ((k-1:ℤ) : ℝ) < y/wd n :=
+  · have hll : ∀ᶠ y in 𝓝 x, ((k-1:ℤ) : ℝ) < y/d :=
       hc.continuousAt.tendsto.eventually (lt_mem_nhds (by
-        change ((k-1:ℤ):ℝ) < x/wd n
+        change ((k-1:ℤ):ℝ) < x/d
         push_cast
         linarith))
     filter_upwards [hu,hll] with y hy hy'
-    have hy1 : ⌊y/wd n⌋ < k + 1 := Int.floor_lt.mpr (by simpa using hy)
+    have hy1 : ⌊y/d⌋ < k + 1 := Int.floor_lt.mpr (by simpa using hy)
     have hy2 := Int.le_floor.mpr hy'.le
-    have h1 : (⌊y/wd n⌋ : ℝ) ≤ (k:ℝ) := by exact_mod_cast (by omega : ⌊y/wd n⌋ ≤ k)
-    have h2 : (k:ℝ) ≤ (⌊y/wd n⌋ : ℝ) + 1 :=
-      by exact_mod_cast (by omega : k ≤ ⌊y/wd n⌋+1)
+    have h1 : (⌊y/d⌋ : ℝ) ≤ (k:ℝ) := by exact_mod_cast (by omega : ⌊y/d⌋ ≤ k)
+    have h2 : (k:ℝ) ≤ (⌊y/d⌋ : ℝ) + 1 :=
+      by exact_mod_cast (by omega : k ≤ ⌊y/d⌋+1)
     refine ⟨(le_div_iff₀ hd).mp (h1.trans hl), ?_⟩
     have := (div_le_iff₀ hd).mp (he.ge.trans h2)
-    simpa only [base,add_mul,one_mul] using this
-  · have hll : ∀ᶠ y in 𝓝 x, (k:ℝ) < y/wd n :=
+    simpa only [grid,add_mul,one_mul] using this
+  · have hll : ∀ᶠ y in 𝓝 x, (k:ℝ) < y/d :=
       hc.continuousAt.tendsto.eventually (lt_mem_nhds he)
     filter_upwards [hu,hll] with y hy hy'
-    have hy1 : ⌊y/wd n⌋ = k := Int.floor_eq_iff.mpr ⟨hy'.le,hy⟩
-    have hy2 : base n y = base n x := by unfold base; rw [hy1]
+    have hy1 : ⌊y/d⌋ = k := Int.floor_eq_iff.mpr ⟨hy'.le,hy⟩
+    have hy2 : grid d y = grid d x := by unfold grid; rw [hy1]
     rw [hy2]
-    exact ⟨(base_mem n x).1, (base_mem n x).2.le⟩
+    exact ⟨(grid_mem hd x).1, (grid_mem hd x).2.le⟩
 
 def fit (F : ℝ → ℝ) (l d x : ℝ) := d * F ((x-l)/d)
-def wave (F q : ℝ → ℝ) (ε x : ℝ) :=
-  if 0 < q x then fit F (base (lvl q ε x) x) (wd (lvl q ε x)) x else 0
+def train (F : ℝ → ℝ) (d x : ℝ) := fit F (grid d x) d x
 
 lemma Cell.fit_has (C : Cell b μ c F) (hd : 0 < d) (l x : ℝ) :
     HasDerivAt (fit F l d) (deriv F ((x-l)/d)) x := by
@@ -1118,61 +949,6 @@ lemma Cell.fit_has (C : Cell b μ c F) (hd : 0 < d) (l x : ℝ) :
   rw [hcancel] at hh
   exact hh
 
-lemma wave_eq (F : ℝ → ℝ) (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U)
-    (hy : p ∈ Ico (base (lvl q ε x) x) (base (lvl q ε x) x + wd (lvl q ε x))) :
-    wave F q ε p = fit F (base (lvl q ε x) x) (wd (lvl q ε x)) p := by
-  obtain ⟨hp,h1,h2⟩ := lvl_same G he hx hy
-  rw [wave, if_pos (G.pos _ hp), h2, h1]
-
-lemma wave_local (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U) :
-    wave F q ε =ᶠ[𝓝 x] fit F (base (lvl q ε x) x) (wd (lvl q ε x)) := by
-  let n := lvl q ε x
-  obtain ⟨hx1,hx2⟩ := base_mem n x
-  rcases hx1.eq_or_lt with h|h
-  · obtain ⟨N,r,hr,hN⟩ := fine_near G he hx
-    have hlev : ∀ᶠ y in 𝓝 x, ∀ m ∈ Iic N, x ∈ Icc (base m y) (base m y + wd m) :=
-      (eventually_all_finite (finite_Iic N)).mpr fun m _ => near_grid m x
-    let δ := min r (wd N/10)
-    have hδ : 0 < δ := lt_min hr (by have := wd_pos N; positivity)
-    filter_upwards [hlev, Metric.ball_mem_nhds x hδ] with y hy hr'
-    rw [Metric.mem_ball, Real.dist_eq] at hr'
-    obtain ⟨hyU, hyN⟩ := hN y (lt_min_iff.mp hr').1
-    let m := lvl q ε y
-    have hm : m ≤ N := lvl_le hyN
-    have hmx := hy m hm
-    rcases hmx.2.eq_or_lt with heq|hlt
-    · have hmn : n ≤ N := lvl_le (hN x (by simpa using hr)).2
-      have h1 := (abs_lt.mp (lt_min_iff.mp hr').2).1
-      have h2 := (abs_lt.mp (lt_min_iff.mp hr').2).2
-      rw [wave, if_pos (G.pos _ hyU)]
-      change fit F (base m y) (wd m) y = fit F (base n x) (wd n) y
-      have hl : (y-base n x)/wd n ≤ 1/10 :=
-        (div_le_iff₀ (wd_pos n)).mpr (by linarith [wd_anti hmn])
-      have hrr : 9/10 ≤ (y-base m y)/wd m :=
-        (le_div_iff₀ (wd_pos m)).mpr (by linarith [wd_anti hm])
-      unfold fit
-      rw [C.right _ hrr,C.left _ hl,h,heq]
-      field_simp [ne_of_gt (wd_pos m), ne_of_gt (wd_pos n)]
-      ring
-    · obtain ⟨_, h1, h2⟩ := lvl_same G he hyU (show x ∈ Ico (base m y)
-        (base m y + wd m) from ⟨hmx.1,hlt⟩)
-      rw [wave, if_pos (G.pos _ hyU), h2, h1]
-  · filter_upwards [Ioo_mem_nhds h hx2] with y hy
-    exact wave_eq F G he hx ⟨hy.1.le,hy.2⟩
-
-end Rough
-end
-
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
-
-variable {U : Set ℝ} {q F : ℝ → ℝ} {ε x μ : ℝ}
-
 lemma Cell.size (C : Cell b μ c F) (hx : x ∈ Icc (0:ℝ) 1) : |F x| ≤ 1 := by
   have hz : F 0 = 0 := by rw [C.left 0 (by norm_num)]; ring
   rcases hx.1.eq_or_lt with he|he
@@ -1181,419 +957,814 @@ lemma Cell.size (C : Cell b μ c F) (hx : x ∈ Icc (0:ℝ) 1) : |F x| ≤ 1 := 
   rw [sec, zero_add, hz, sub_zero, abs_div, abs_of_pos he, div_le_iff₀ he, one_mul] at hh
   exact hh.trans hx.2
 
-lemma wave_size (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (p : ℝ) :
-    |wave F q ε p| ≤ ε*(q p)^2 := by
-  rw [wave]
-  split_ifs with h
-  · have hp : p ∈ U := by by_contra hn; exact h.ne' (G.zero _ hn)
-    let n := lvl q ε p
-    obtain ⟨hl,hr⟩ := base_mem n p
-    have hd := wd_pos n
-    have hs : (p - base n p) / wd n ∈ Icc (0:ℝ) 1 :=
-      ⟨div_nonneg (sub_nonneg.mpr hl) hd.le, (div_le_one hd).mpr (by linarith)⟩
-    rw [fit, abs_mul, abs_of_pos (wd_pos _)]
-    exact (mul_le_of_le_one_right hd.le (C.size hs)).trans (lvl_ok G he hp _ ⟨hl,hr.le⟩)
-  · rw [abs_zero]; positivity
+lemma Cell.local_eq (C : Cell b μ c F) (hd : 0 < d) (x : ℝ) :
+    train F d =ᶠ[𝓝 x] fit F (grid d x) d := by
+  obtain ⟨h1,h2⟩ := grid_mem hd x
+  rcases h1.eq_or_lt with h|h
+  · filter_upwards [near_grid hd x, Metric.ball_mem_nhds x
+      (show 0 < d/10 by positivity)] with y hy hr
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hr
+    rw [train]
+    rcases hy.2.eq_or_lt with he|he
+    · have hl : (y-grid d x)/d ≤ 1/10 := (div_le_iff₀ hd).mpr (by linarith)
+      have hrr : 9/10 ≤ (y-grid d y)/d := (le_div_iff₀ hd).mpr (by linarith)
+      unfold fit
+      rw [C.right _ hrr,C.left _ hl,h,he]
+      field_simp
+      ring
+    · rw [← grid_same hd (show x ∈ Ico (grid d y) (grid d y+d) from ⟨hy.1,he⟩)]
+  · filter_upwards [Ioo_mem_nhds h h2] with y hy
+    rw [train,grid_same hd (show y ∈ Ico (grid d x) (grid d x+d) from ⟨hy.1.le,hy.2⟩)]
 
-lemma wave_sec (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε)
-    (hh : h ≠ 0) (hq : q p ≤ |h|) : |sec (wave F q ε) p h| ≤ 3*ε := by
-  have hl (x : ℝ) : |wave F q ε x| ≤ ε*q x :=
-    (wave_size C G he _).trans (mul_le_mul_of_nonneg_left
-      (by nlinarith [G.nn x,G.cap x]) he.le)
-  have hq' : q (p+h) ≤ 2*|h| := by
-    have hh' := G.near (p+h) p
-    rw [add_sub_cancel_left] at hh'
-    linarith
-  rw [sec, abs_div, div_le_iff₀ (abs_pos.mpr hh)]
-  apply (abs_sub _ _).trans
-  nlinarith only [hl p, hl (p+h), mul_le_mul_of_nonneg_left hq he.le,
-    mul_le_mul_of_nonneg_left hq' he.le]
+end
 
-lemma wave_out (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (hx : x ∉ U) :
-    HasDerivAt (wave F q ε) 0 x := by
-  have hx0 := G.zero x hx
-  have hz : wave F q ε x = 0 := by simp [wave,hx0]
-  rw [hasDerivAt_iff_tendsto_slope_zero, Metric.tendsto_nhds]
-  intro δ hδ
-  have hr : 0 < δ/ε := div_pos hδ he
-  filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds (0:ℝ) hr),
-    self_mem_nhdsWithin] with h hh hn
-  have hne : h ≠ 0 := hn
-  have hp := abs_pos.mpr hne
-  rw [Metric.mem_ball, Real.dist_eq, sub_zero, lt_div_iff₀ he] at hh
-  have hq := G.near (x+h) x
-  rw [hx0, zero_add, add_sub_cancel_left] at hq
-  rw [Real.dist_eq, sub_zero, smul_eq_mul, hz, sub_zero, abs_mul, abs_inv,
-    inv_mul_lt_iff₀ hp]
-  apply lt_of_le_of_lt (wave_size C G he _)
-  refine lt_of_le_of_lt
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (G.nn _) hq 2) he.le) ?_
-  linarith only [mul_lt_mul_of_pos_left hh hp]
+section
 
-lemma wave_der (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U) :
-    deriv (wave F q ε) x =
-      deriv F ((x - base (lvl q ε x) x) / wd (lvl q ε x)) :=
-  (wave_local C G he hx).deriv_eq.trans (C.fit_has (wd_pos _) _ _).deriv
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-lemma wave_diff (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) :
-    Differentiable ℝ (wave F q ε) := by
-  intro x
-  by_cases hx : x ∈ U
-  · exact ((C.fit_has (wd_pos _) _ _).congr_of_eventuallyEq
-      (wave_local C G he hx)).differentiableAt
-  · exact (wave_out C G he hx).differentiableAt
+variable {F : ℝ → ℝ} {μ x d : ℝ}
 
-lemma wave_bound (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (x : ℝ) :
-    |deriv (wave F q ε) x| ≤ 1 := by
-  by_cases hx : x ∈ U
-  · rw [wave_der C G he hx]
-    exact C.bound _
-  · rw [(wave_out C G he hx).deriv]; norm_num
+lemma Cell.train_der (C : Cell b μ c F) (hd : 0 < d) (x : ℝ) :
+    deriv (train F d) x = deriv F ((x-grid d x)/d) :=
+  (C.local_eq hd x).deriv_eq.trans (C.fit_has hd _ _).deriv
 
-lemma wave_cont (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (hx : x ∈ U) :
-    ContinuousAt (deriv (wave F q ε)) x := by
-  have hc (l d : ℝ) (hd : 0 < d) : Continuous (deriv (fit F l d)) := by
-    rw [show deriv (fit F l d) = fun y => deriv F ((y-l)/d) from
-      funext fun y => (C.fit_has hd l y).deriv]
-    exact C.smooth.comp (by fun_prop)
-  exact (hc _ _ (wd_pos _)).continuousAt.congr_of_eventuallyEq (wave_local C G he hx).deriv
+lemma Cell.train_smooth (C : Cell b μ c F) (hd : 0 < d) : Smooth (train F d) := by
+  constructor
+  · intro x
+    exact ((C.fit_has hd _ _).congr_of_eventuallyEq (C.local_eq hd x)).differentiableAt
+  · refine continuous_iff_continuousAt.mpr fun x => ?_
+    have hc (l : ℝ) : Continuous (deriv (fit F l d)) := by
+      rw [show deriv (fit F l d) = fun y => deriv F ((y-l)/d) from
+        funext fun y => (C.fit_has hd _ _).deriv]
+      exact C.smooth.comp (by fun_prop)
+    exact (hc _).continuousAt.congr_of_eventuallyEq (C.local_eq hd x).deriv
 
-lemma wave_hit (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (he1 : ε ≤ 1)
-    (hx : x ∈ U) (hx' : -μ/2 ≤ deriv (wave F q ε) x) :
-    Robust (10*b) (q x) 2 c (err (wave F q ε) x) := by
-  let n := lvl q ε x
-  let y := (x-base n x)/wd n
-  have hd := wd_pos n
-  rw [wave_der C G he hx] at hx'
-  obtain ⟨hy, hhit⟩ := C.strong y hx'
-  have hwd : wd n ≤ q x := by
-    have hmem := base_mem n x
-    have hsmall := lvl_ok G he hx x ⟨hmem.1,hmem.2.le⟩
-    exact hsmall.trans ((mul_le_of_le_one_left (sq_nonneg _) he1).trans
-      (by nlinarith [G.nn x,G.cap x]))
-  refine hhit.rescale (r := wd n) (k := 1) (d := 0) hd.ne' zero_lt_one
+lemma Cell.train_size (C : Cell b μ c F) (hd : 0 < d) (x : ℝ) : |train F d x| ≤ d := by
+  have hm := grid_mem hd x
+  have hy : (x-grid d x)/d ∈ Icc (0:ℝ) 1 :=
+    ⟨div_nonneg (sub_nonneg.mpr hm.1) hd.le,(div_le_one hd).mpr (by linarith [hm.2])⟩
+  rw [train,fit,abs_mul,abs_of_pos hd]
+  exact mul_le_of_le_one_right hd.le (C.size hy)
+
+lemma Cell.train_hit (C : Cell b μ c F) (hd : 0 < d)
+    (hx : -μ/2 ≤ deriv (train F d) x) :
+    Robust (10*b) d 2 c (err (train F d) x) := by
+  let y := (x-grid d x)/d
+  rw [C.train_der hd] at hx
+  obtain ⟨hy,H⟩ := C.strong y hx
+  refine H.rescale (r := d) (k := 1) (d := 0) hd.ne' zero_lt_one
     (by rw [abs_of_pos hd]; linarith) (by norm_num) (by simp) ?_
   intro u hu hub
-  rw [err_eq _ _ (mul_ne_zero hd.ne' hu), err_eq _ _ hu, wave_der C G he hx, one_mul]
-  have heq : x + wd n*u - base n x = wd n * (y+u) := by
-    unfold y; field_simp; ring
-  have hin : x + wd n*u ∈ Icc (base n x) (base n x + wd n) := by
+  rw [err_eq _ _ (mul_ne_zero hd.ne' hu), err_eq _ _ hu, C.train_der hd, one_mul]
+  have heq : x + d*u - grid d x = d * (y+u) := by unfold y; field_simp; ring
+  have hin : x + d*u ∈ Icc (grid d x) (grid d x + d) := by
     have hy1 : 0 ≤ y+u := by linarith [hy.1,(abs_le.mp hub).1]
     have hy2 : y+u ≤ 1 := by linarith [hy.2,(abs_le.mp hub).2]
     have hh := mul_nonneg hd.le hy1
     have hh' := mul_le_of_le_one_right hd.le hy2
     exact ⟨by linarith,by linarith⟩
-  have hfit : wave F q ε (x+wd n*u) = fit F (base n x) (wd n) (x+wd n*u) := by
-    have hc := isClosed_eq (wave_diff C G he).continuous
-      (show Continuous (fit F (base n x) (wd n)) from
+  have hfit : train F d (x+d*u) = fit F (grid d x) d (x+d*u) := by
+    have hc := isClosed_eq (C.train_smooth hd).diff.continuous
+      (show Continuous (fit F (grid d x) d) from
         continuous_iff_continuousAt.mpr fun y => (C.fit_has hd _ _).continuousAt)
     have hh := closure_minimal
-      (show Ico (base n x) (base n x + wd n) ⊆
-        {y | wave F q ε y = fit F (base n x) (wd n) y} from
-          fun _ hy => wave_eq F G he hx hy) hc
-    rw [closure_Ico (by linarith : base n x ≠ base n x + wd n)] at hh
+      (show Ico (grid d x) (grid d x+d) ⊆
+        {y | train F d y = fit F (grid d x) d y} from
+          fun y hy => by
+            change train F d y = fit F (grid d x) d y
+            rw [train, grid_same hd hy]) hc
+    rw [closure_Ico (by linarith : grid d x ≠ grid d x+d)] at hh
     exact hh hin
-  have hs : sec (wave F q ε) x (wd n*u) = sec F y u := by
+  have hs : sec (train F d) x (d*u) = sec F y u := by
     unfold sec
-    rw [hfit, wave_eq F G he hx (base_mem n x), fit, fit, heq, mul_div_cancel_left₀ _ hd.ne']
-    change (wd n*F (y+u)-wd n*F y)/(wd n*u) = _
+    rw [hfit, train, fit, fit, heq, mul_div_cancel_left₀ _ hd.ne']
+    change (d*F (y+u)-d*F y)/(d*u) = _
     field_simp
   rw [hs]
   change |(sec F y u - deriv F y) - (sec F y u - deriv F y)| ≤ 0
   simp
 
-end Rough
 end
 
+/-! ## Slow variation across comparable radii -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-structure Region (U : Set ℝ) : Prop where
-  op : IsOpen U
-  thin : (closure U \ U).Countable
+variable {Z : Set ℝ} {d ε x z : ℝ}
 
-structure Nice (f : ℝ → ℝ) : Prop where
-  diff : Differentiable ℝ f
-  someOpen : ∃ U : Set ℝ, IsOpen U ∧ (Uᶜ).Countable ∧
-    ∀ x ∈ U, ContinuousAt (deriv f) x
+/-- A narrow bump with unit derivative at its center. -/
+def spike (d z x : ℝ) := d * prim 1 (1+(x-z)/d)
+def tip (d z x : ℝ) := peak 1 (1+(x-z)/d)
 
-variable {U : Set ℝ} {q F : ℝ → ℝ} {ε x μ : ℝ}
+lemma spike_has (hd : 0 < d) (z x : ℝ) : HasDerivAt (spike d z) (tip d z x) x := by
+  have h := ((((hasDerivAt_id' x).sub_const z).div_const d).const_add 1)
+  have h' := (((prim_has one_pos _).comp x h).const_mul d)
+  have hcancel (u : ℝ) : d * (u * (1/d)) = u := by field_simp
+  rw [hcancel] at h'
+  exact h'
 
-lemma Nice.add (hf : Nice f) (hg : Nice g) : Nice (f+g) := by
-  obtain ⟨S,hS,hS',hs⟩ := hf.someOpen
-  obtain ⟨T,hT,hT',ht⟩ := hg.someOpen
-  refine ⟨hf.diff.add hg.diff, S ∩ T, hS.inter hT,
-    by rw [compl_inter]; exact hS'.union hT', ?_⟩
-  rw [show deriv (f+g) = deriv f + deriv g from
-      funext fun x => deriv_add (hf.diff x) (hg.diff x)]
-  exact fun x hx => (hs x hx.1).add (ht x hx.2)
+lemma tip_off (hd : 0 < d) (h : d ≤ |x-z|) : tip d z x = 0 := by
+  unfold tip
+  apply peak_eq_zero one_pos
+  rcases le_abs.mp h with h|h
+  · right
+    have : 1 ≤ (x-z)/d := (le_div_iff₀ hd).mpr (by linarith)
+    linarith
+  · left
+    have : (x-z)/d ≤ -1 := (div_le_iff₀ hd).mpr (by linarith)
+    linarith
 
-lemma Nice.scale (hf : Nice f) (a : ℝ) : Nice (fun x => a*f x) := by
-  obtain ⟨S,hS,hS',hs⟩ := hf.someOpen
-  refine ⟨hf.diff.const_mul _, S, hS, hS', ?_⟩
-  rw [show deriv (fun x => a*f x) = fun x => a*deriv f x from
-      funext fun x => deriv_const_mul _ (hf.diff x)]
-  exact fun x hx => (hs x hx).const_mul a
-
-lemma wave_nice (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε) (D : Region U) :
-    Nice (wave F q ε) := by
-  refine ⟨wave_diff C G he, U ∪ (closure U)ᶜ, D.op.union isClosed_closure.isOpen_compl,
-    D.thin.mono (by grind), ?_⟩
-  intro x hx
-  rcases hx with hx|hx
-  · exact wave_cont C G he hx
-  · apply (continuousAt_const (y := (0:ℝ))).congr_of_eventuallyEq
-    filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hx] with y hy
-    exact (wave_out C G he (fun h => hy (subset_closure h))).deriv
-
-lemma next_region (C : Cell b μ c F) (G : Gauge U q) (he : 0 < ε)
-    (D : Region U) : Region {x ∈ U | deriv (wave F q ε) x < -μ/2} := by
-  let V := {x ∈ U | deriv (wave F q ε) x < -μ/2}
-  have hlevel : {x ∈ U | deriv (wave F q ε) x = -μ/2}.Countable := by
-    let E := {p | deriv F p = -μ/2}
-    have hs : (⋃ n : ℕ, ⋃ k : ℤ,
-        (fun z : ℝ => z * wd n + (k:ℝ)*wd n) '' E).Countable :=
-      countable_iUnion fun n => countable_iUnion fun k => C.levels.image _
-    apply hs.mono
-    rintro x ⟨hx,hx'⟩
-    rw [wave_der C G he hx] at hx'
-    let n := lvl q ε x
-    refine mem_iUnion.mpr ⟨n,mem_iUnion.mpr ⟨⌊x/wd n⌋,_ ,hx',?_⟩⟩
-    change (x - base n x)/wd n * wd n + base n x = x
-    rw [div_mul_cancel₀ _ (wd_pos n).ne', sub_add_cancel]
-  have hv : V ⊆ U := fun _ hx => hx.1
-  constructor
-  · apply isOpen_iff_mem_nhds.mpr
-    rintro x ⟨hx,hx'⟩
-    exact inter_mem (D.op.mem_nhds hx) ((wave_cont C G he hx).preimage_mem_nhds
-      (gt_mem_nhds hx'))
-  · apply (D.thin.union hlevel).mono
-    rintro x ⟨hxc,hxn⟩
-    by_cases hx : x ∈ U
-    · refine Or.inr ⟨hx, le_antisymm ?_ (le_of_not_gt fun h => hxn ⟨hx,h⟩)⟩
-      by_contra! hgt
-      have hm : ∀ᶠ y in 𝓝 x, -μ/2 < deriv (wave F q ε) y :=
-        (wave_cont C G he hx).tendsto.eventually (lt_mem_nhds hgt)
-      obtain ⟨y,hy,hy'⟩ := ((mem_closure_iff_frequently.mp hxc).and_eventually hm).exists
-      exact hy.2.not_gt hy'
-    · exact Or.inl ⟨closure_mono hv hxc,hx⟩
-
-end Rough
-end
-
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
-
-/-- At unresolved points the slope error at the original outer radius
-grows with every refinement. On each fixed-ratio annulus its variation
-stays small, since at most one frequency is changing significantly.
-At the other points we save a witness with a decreasing error margin. -/
-structure Record (f R : ℝ → ℝ) (S : Set ℝ) (b c μ ε : ℝ) (n : ℕ)
-    (U : Set ℝ) (Q : ℝ → ℝ) : Prop where
-  nice : Nice Q
-  change : ∀ x, |deriv Q x - deriv f x| ≤ n
-  val : |Q 0 - f 0| ≤ n
-  sub : U ⊆ S
-  reg : Region U
-  smooth : ∀ x ∈ U, ContinuousAt (deriv Q) x
-  gain : ∀ x ∈ U, n * μ/4 - ε ≤ err Q x (R x)
-  osc : ∀ x ∈ U, ∀ u v : ℝ, u ≠ 0 → 10*b*|u| ≤ |v| → |v| ≤ |u| →
-    |u| ≤ R x → |err Q x u - err Q x v| ≤ 4 + 6*(n:ℝ)*ε
-  won : ∀ x ∈ S, x ∉ U → Robust (10*b) (10*b) 2 (c - (3*n+1)*ε) (err Q x)
-
-variable {U S : Set ℝ} {R F Q : ℝ → ℝ} {ε μ : ℝ} {n : ℕ}
-
-lemma record_zero (hf : Nice f) (hS : IsOpen S) (hsc : (Sᶜ).Countable)
-    (hs : ∀ x ∈ S, ContinuousAt (deriv f) x)
-    (hb : 0 < b) (hb1 : b ≤ 1) (he : 0 < ε) (he1 : ε ≤ 1) (c μ : ℝ) :
-    ∃ R, Gauge S R ∧ (∀ x, R x ≤ b) ∧ Record f R S b c μ ε 0 S f := by
-  obtain ⟨R,hR,hb',hsmall⟩ := gauges hf.diff hS
-    (fun x hx => (hs x hx).continuousWithinAt) he hb hb1
-  have h (x : ℝ) (hx : x ∈ S) (u : ℝ) (hu : u ≠ 0) (hr : |u| ≤ R x) :
-      |err f x u| ≤ ε :=
-    hsmall x hx u hu ((mul_le_of_le_one_left (abs_nonneg _) hb1).trans hr)
-  refine ⟨R,hR,hb',hf,by simp,by simp,Subset.rfl,⟨hS,hsc.mono fun _ hx => hx.2⟩,
-    hs,?_,?_,fun _ hx hn => (hn hx).elim⟩
+/-- One layer puts a dip of depth t at every prescribed point.
+Its primitive can be made uniformly as small as desired. -/
+lemma layer (hZ : Z.Finite) (ht : 0 < t) (he : 0 < ε) :
+    ∃ f, Smooth f ∧ (∀ x, |f x| ≤ ε) ∧ (∀ x, deriv f x ∈ Icc (-t) 0) ∧
+      ∀ x ∈ Z, deriv f x = -t := by
+  classical
+  let s := hZ.toFinset
+  have hz (x : ℝ) : x ∈ s ↔ x ∈ Z := hZ.mem_toFinset
+  have sep : ∀ᶠ d : ℝ in 𝓝[>] 0, ∀ x ∈ Z, ∀ y ∈ Z, x ≠ y → d+d ≤ |x-y| := by
+    refine (eventually_all_finite hZ).mpr fun x _ => (eventually_all_finite hZ).mpr fun y _ => ?_
+    by_cases h : x = y
+    · simp [h]
+    have ha := abs_pos.mpr (sub_ne_zero.mpr h)
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+      (gt_mem_nhds (half_pos ha))] with d hd _
+    linarith
+  have hs : ∀ᶠ d : ℝ in 𝓝[>] 0, (s.card:ℝ)*(t*(2*d)) ≤ ε := by
+    have hc : Continuous (fun d : ℝ => (s.card:ℝ)*(t*(2*d))) := by fun_prop
+    exact hc.continuousWithinAt.eventually (ge_mem_nhds (by simpa using he))
+  obtain ⟨d,hsep,hsize,hd⟩ := (sep.and (hs.and self_mem_nhdsWithin)).exists
+  have hd' : 0 < d := hd
+  let f := fun x => ∑ z ∈ s, -t * spike d z x
+  let G := fun x => ∑ z ∈ s, -t * tip d z x
+  have hf (x : ℝ) : HasDerivAt f (G x) x :=
+    HasDerivAt.fun_sum (A := fun z y => -t * spike d z y)
+      fun z _ => (spike_has hd' z x).const_mul (-t)
+  have hf' : deriv f = G := funext fun x => (hf x).deriv
+  have hG (x z : ℝ) (hz' : z ∈ Z) (hx : |x-z| < d) : G x = -t*tip d z x := by
+    apply Finset.sum_eq_single_of_mem z ((hz z).mpr hz')
+    intro y hy hyz
+    have hh := hsep y ((hz y).mp hy) z hz' hyz
+    have hh' := abs_sub_le y x z
+    rw [abs_sub_comm y x] at hh'
+    rw [tip_off hd' (show d ≤ |x-y| by linarith),mul_zero]
+  refine ⟨f,⟨fun x => (hf x).differentiableAt,?_⟩,?_,?_,?_⟩
+  · rw [hf']
+    apply continuous_finsetSum
+    intro z _
+    exact continuous_const.mul ((peak_cont one_pos).comp
+      (show Continuous (fun x : ℝ => 1+(x-z)/d) by fun_prop))
+  · intro x
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc
+      _ ≤ ∑ _z ∈ s, t*(2*d) := by
+        refine Finset.sum_le_sum fun z _ => ?_
+        rw [abs_mul,abs_neg,abs_of_pos ht,spike,abs_mul,abs_of_pos hd',
+          abs_of_nonneg (prim_bounds one_pos _).1]
+        apply mul_le_mul_of_nonneg_left _ ht.le
+        rw [mul_comm 2]
+        exact mul_le_mul_of_nonneg_left
+          ((prim_bounds one_pos _).2.trans (prim_cap one_pos)) hd'.le
+      _ ≤ ε := by simpa only [Finset.sum_const,nsmul_eq_mul] using hsize
+  · intro x
+    rw [hf']
+    by_cases h : ∃ z ∈ Z, |x-z| < d
+    · obtain ⟨z,hz',hl⟩ := h
+      rw [hG x z hz' hl]
+      have h₁ : 0 ≤ tip d z x := peak_nn _ _
+      have h₂ : tip d z x ≤ 1 := peak_le one_pos _
+      exact ⟨by nlinarith,by nlinarith⟩
+    · have h0 : G x = 0 := by
+        apply Finset.sum_eq_zero
+        intro z hz'
+        rw [tip_off hd' (le_of_not_gt fun h' => h ⟨z,(hz z).mp hz',h'⟩),mul_zero]
+      rw [h0]
+      exact ⟨by linarith,le_rfl⟩
   · intro x hx
-    have hh := hR.pos _ hx
-    simpa using (abs_le.mp (h x hx _ hh.ne' (abs_of_pos hh).le)).1
-  · intro x hx u v hu hv hv' hr
+    rw [hf',hG x x hx (by simpa using hd')]
+    norm_num [tip,peak,tent]
+
+end
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+variable {Z : Set ℝ} {μ δ ε q u v : ℝ}
+
+def Calm (f : ℝ → ℝ) (b ε : ℝ) : Prop :=
+  ∀ p ∈ unitSeg, ∀ u v : ℝ, u ≠ 0 → 10*b*|u| ≤ |v| → |v| ≤ |u| →
+    |sec f p u - sec f p v| ≤ ε
+
+lemma sec_sum (f g : ℝ → ℝ) (p h : ℝ) :
+    sec (f+g) p h = sec f p h + sec g p h := by
+  simp only [sec, Pi.add_apply]
+  ring
+
+lemma sec_tiny (hval : ∀ x, |f x| ≤ ε*q/2) (he : 0 < ε) (p : ℝ)
+    (hh : h ≠ 0) (hq : q ≤ |h|) : |sec f p h| ≤ ε := by
+  rw [sec,abs_div,div_le_iff₀ (abs_pos.mpr hh)]
+  exact (abs_sub _ _).trans (by linarith [hval (p+h),hval p,mul_le_mul_of_nonneg_left hq he.le])
+
+/-- Adding small layers at sufficiently separated scales allows a large total
+change of the derivative but little change of secants at comparable radii. -/
+lemma calm_layer (hf : Smooth f) (hcalm : Calm f b a)
+    (hb : 0 < b) (he : 0 < ε) (hval : 0 < q) (hZ : Z.Finite)
+    (ht : 0 < t) (ht' : t ≤ a/4) (ha : 0 < a) :
+    ∃ g, Smooth g ∧ (∀ x, |g x| ≤ q) ∧ (∀ x, deriv g x ∈ Icc (-t) 0) ∧
+      (∀ x ∈ Z, deriv g x = -t) ∧ Calm (f+g) b (a+ε) := by
+  obtain ⟨r,hr,_,hsmall⟩ := hf.small (show 0 < a/4 by positivity)
+  obtain ⟨g,hg,H,B,E⟩ := layer hZ ht (show 0 < min q (ε/2*(b*r)/2) by positivity)
+  have bound (x : ℝ) : |deriv g x| ≤ t := by
+    have hx := B x
+    exact abs_le.mpr ⟨hx.1,hx.2.trans ht.le⟩
+  refine ⟨g,hg,fun x => (H x).trans (min_le_left _ _),B,E,?_⟩
+  intro p hp u v hn hv hv'
+  have hv0 : v ≠ 0 :=
+    abs_pos.mp ((mul_pos (by positivity) (abs_pos.mpr hn)).trans_le hv)
+  rw [sec_sum,sec_sum,add_sub_add_comm]
+  apply (abs_add_le _ _).trans
+  rcases le_total |u| r with hu|hu
+  · have h1 := abs_le.mp (hsmall p hp u hn hu)
+    have h2 := abs_le.mp (hsmall p hp v hv0 (hv'.trans hu))
+    rw [err_eq f p hn] at h1
+    rw [err_eq f p hv0] at h2
+    apply (add_le_add (show |sec f p u-sec f p v| ≤ a/2 from
+      abs_le.mpr ⟨by linarith,by linarith⟩) (abs_sub _ _)).trans
+    linarith [sec_bound hg.diff hn bound p,sec_bound hg.diff hv0 bound p]
+  · have hr' : b*r ≤ |v| := by nlinarith [abs_pos.mpr hn]
+    have aux {h : ℝ} := sec_tiny (h := h) (q := b*r) (ε := ε/2)
+      (fun x => (H x).trans (min_le_right _ _)) (half_pos he) p
+    have h1 := aux hn (hr'.trans hv')
+    have h2 := aux hv0 hr'
+    exact add_le_add (hcalm p hp u v hn hv hv') ((abs_sub _ _).trans (by linarith))
+
+lemma background (hb : 0 < b) (hZ : Z.Finite) (hm : 0 < μ) (he : 0 < ε) (hq : 0 < q) :
+    ∃ f, Smooth f ∧ (∀ x, |f x| ≤ q) ∧ (∀ x, deriv f x ∈ Icc (-μ) 0) ∧
+      (∀ x ∈ Z, deriv f x = -μ) ∧ Calm f b ε := by
+  obtain ⟨n,hn⟩ := exists_nat_gt (8*μ/ε)
+  have h0 : (0:ℝ) < n := lt_trans (by positivity) hn
+  let t := μ/n
+  let v := q/n
+  let w := ε/(2*n)
+  have ht : 0 < t := by unfold t; positivity
+  have hv : 0 < v := by unfold v; positivity
+  have hw : 0 < w := by unfold w; positivity
+  have ht' : t ≤ ε/8 := by
+    unfold t
+    rw [div_le_iff₀ h0]
+    linarith [(div_lt_iff₀ he).mp hn]
+  have aux (j : ℕ) : ∃ f, Smooth f ∧ (∀ x, |f x| ≤ j*v) ∧
+      (∀ x, deriv f x ∈ Icc (-(j*t)) 0) ∧ (∀ x ∈ Z, deriv f x = -(j*t)) ∧
+      Calm f b (ε/2+j*w) := by
+    induction j with
+    | zero =>
+      refine ⟨_,Smooth.zero,by simp,by simp,by simp,?_⟩
+      intro p _ u v _ _ _
+      simpa [sec] using (half_pos he).le
+    | succ j ih =>
+      obtain ⟨f,hf,h1,h2,h3,h4⟩ := ih
+      have hnn := mul_nonneg (Nat.cast_nonneg (α := ℝ) j) hw.le
+      obtain ⟨g,hg,hg1,hg2,hg3,hg4⟩ := calm_layer hf h4 hb hw hv hZ ht
+        (by linarith) (by linarith)
+      refine ⟨_,hf.add hg,?_,?_,?_,?_⟩
+      · intro x
+        rw [Pi.add_apply]
+        push_cast
+        exact (abs_add_le _ _).trans (by linarith [h1 x,hg1 x])
+      · intro x
+        rw [deriv_add (hf.diff x) (hg.diff x)]
+        push_cast
+        exact ⟨by linarith [(h2 x).1,(hg2 x).1],by linarith [(h2 x).2,(hg2 x).2]⟩
+      · intro x hx
+        rw [deriv_add (hf.diff x) (hg.diff x),h3 x hx,hg3 x hx]
+        push_cast
+        ring
+      · convert hg4 using 1
+        push_cast
+        ring
+  have hh := aux n
+  rw [show (n:ℝ)*v = q by unfold v; field_simp,
+    show (n:ℝ)*t = μ by unfold t; field_simp,
+    show ε/2+(n:ℝ)*w = ε by unfold w; field_simp; ring] at hh
+  exact hh
+
+end
+
+/-! ## Switching between active and settled regions -/
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+variable {K V U : Set ℝ} {M : ℝ → ℝ} {μ : ℝ}
+
+/-- A finite set of boundary points suffices between the compact set
+where work is needed and the open set where accumulated bounds are valid. -/
+lemma between (hK : IsCompact K) (hV : IsOpen V) (h : K ⊆ V) :
+    ∃ U : Set ℝ, K ⊆ U ∧ closure U ⊆ V ∧ (frontier U).Finite := by
+  classical
+  have hn (x : K) : ∃ r > (0:ℝ), Icc (x.val-r) (x.val+r) ⊆ V := by
+    obtain ⟨d,hd,hB⟩ := Metric.mem_nhds_iff.mp (hV.mem_nhds (h x.property))
+    refine ⟨d/2,by positivity,fun y hy => hB ?_⟩
+    rw [Metric.mem_ball,Real.dist_eq,abs_lt]
+    exact ⟨by linarith [hy.1],by linarith [hy.2]⟩
+  choose r hr hcv using hn
+  let D := fun x : K => Ioo (x.val-r x) (x.val+r x)
+  have hD (x : K) : closure (D x) = Icc (x.val-r x) (x.val+r x) :=
+    closure_Ioo (by linarith [hr x])
+  obtain ⟨s,hs⟩ := hK.elim_finite_subcover D (fun _ => isOpen_Ioo) (by
+    intro x hx
+    exact mem_iUnion.mpr ⟨⟨x,hx⟩,sub_lt_self _ (hr _),lt_add_of_pos_right _ (hr _)⟩)
+  let U := ⋃ x ∈ s, D x
+  have ho : IsOpen U := isOpen_biUnion (fun _ _ => isOpen_Ioo)
+  have heq : closure U = ⋃ x ∈ s, closure (D x) := s.finite_toSet.closure_biUnion D
+  refine ⟨U,hs,?_,?_⟩
+  · rw [heq]
+    exact iUnion₂_subset fun x _ => (hD x).subset.trans (hcv x)
+  · have hf : Set.Finite (⋃ x ∈ s, frontier (D x)) := by
+      apply s.finite_toSet.biUnion
+      intro x _
+      rw [show D x = Ioo (x.val-r x) (x.val+r x) from rfl,frontier_Ioo (by linarith [hr x])]
+      exact (finite_singleton _).insert _
+    apply Set.Finite.subset hf
+    intro y hy
+    rw [frontier,ho.interior_eq,heq] at hy
+    obtain ⟨x,hx,hxy⟩ := mem_iUnion₂.mp hy.1
+    exact mem_iUnion₂.mpr ⟨x,hx,hxy,fun hi =>
+      hy.2 (mem_iUnion₂.mpr ⟨x,hx,interior_subset hi⟩)⟩
+
+/-- The envelope is zero outside U. Inside, the trough of the sum of
+the slow derivative and the modulated cell is fixed at minus μ. -/
+lemma mask (hm : 0 < μ) (hM : Smooth M) (hr : ∀ x, deriv M x ∈ Icc (-μ) 0)
+    (hf : ∀ x ∈ frontier U, deriv M x = -μ) :
+    ∃ A : ℝ → ℝ, Continuous A ∧ (∀ x, A x ∈ Icc (0:ℝ) 1) ∧
+      (∀ x ∈ U, deriv M x = μ*A x - μ) ∧ (∀ x ∉ U, A x = 0) := by
+  classical
+  let A (x : ℝ) := if x ∈ U then (deriv M x + μ)/μ else 0
+  refine ⟨A,?_,?_,?_,?_⟩
+  · exact continuous_if (fun x hx => by simp [hf x hx])
+      ((hM.cont.add continuous_const).div_const _).continuousOn continuousOn_const
+  · intro x
+    unfold A
+    split
+    · exact ⟨div_nonneg (by linarith [(hr x).1]) hm.le,
+        (div_le_one hm).mpr (by linarith [(hr x).2])⟩
+    · exact ⟨le_rfl,zero_le_one⟩
+  · intro x hx
+    simp only [A,if_pos hx]
+    field_simp
+    ring
+  · exact fun x hx => if_neg hx
+
+end
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+variable {A B M P : ℝ → ℝ} {ε z L : ℝ}
+
+/-- Use an average of a continuous envelope, so the multiplier is C¹
+with bounded derivative, while staying close to the envelope on [0,1]. -/
+lemma average (hA : Continuous A) (hA' : ∀ x, A x ∈ Icc (0:ℝ) 1)
+    (hz : 0 < z) :
+    ∃ B L, Smooth B ∧ 0 < L ∧ (∀ x, |B x| ≤ 1) ∧
+      (∀ x, |deriv B x| ≤ L) ∧ ∀ x ∈ unitSeg, |B x - A x| ≤ z := by
+  let G (x : ℝ) := ∫ u in (0:ℝ)..x, A u
+  have H (x : ℝ) : HasDerivAt G (A x) x :=
+    intervalIntegral.integral_hasDerivAt_right (hA.intervalIntegrable _ _)
+      hA.aestronglyMeasurable.stronglyMeasurableAtFilter hA.continuousAt
+  have hG : deriv G = A := funext fun x => (H x).deriv
+  have hG' : Smooth G :=
+    ⟨fun x => (H x).differentiableAt,by rw [hG]; exact hA⟩
+  obtain ⟨d,hd,_,hs⟩ := hG'.small hz
+  let B (x : ℝ) := (G (x+d) - G x)/d
+  have hb (x : ℝ) : HasDerivAt B ((A (x+d)-A x)/d) x := by
+    have hh := (((H (x+d)).comp x ((hasDerivAt_id' x).add_const d)).sub (H x)).div_const d
+    rw [mul_one] at hh
+    exact hh
+  have hB : deriv B = fun x => (A (x+d)-A x)/d := funext fun x => (hb x).deriv
+  refine ⟨B,1/d,⟨fun x => (hb x).differentiableAt,?_⟩,by positivity,?_,?_,?_⟩
+  · rw [hB]
+    exact ((hA.comp (continuous_id.add continuous_const)).sub hA).div_const _
+  · intro x
+    apply sec_bound hG'.diff hd.ne' _ x
+    intro y
+    rw [hG,abs_of_nonneg (hA' y).1]
+    exact (hA' y).2
+  · intro x
+    rw [hB,abs_div,abs_of_pos hd]
+    exact div_le_div_of_nonneg_right
+      (abs_le.mpr ⟨by linarith [(hA' (x+d)).1,(hA' x).2],
+        by linarith [(hA' (x+d)).2,(hA' x).1]⟩) hd.le
+  · intro x hx
+    have ht := hs x hx d hd.ne' (abs_of_pos hd).le
+    rw [err_eq _ _ hd.ne',hG] at ht
+    exact ht
+
+lemma mod_der (hM : Smooth M) (hB : Smooth B) (hP : Smooth P)
+    (hL : 0 < L) (hL' : ∀ x, |deriv B x| ≤ L) (hp : ∀ x, |P x| ≤ r)
+    (hp' : ∀ x, |deriv P x| ≤ 1) (hx : |B p - a| ≤ z) (hr : L*r ≤ z) :
+    |deriv (M+B*P) p - (deriv M p + a*deriv P p)| ≤ 2*z := by
+  rw [deriv_add (hM.diff p) ((hB.mul hP).diff p),deriv_mul (hB.diff p) (hP.diff p),
+    add_sub_add_left_eq_sub,add_sub_assoc,← sub_mul]
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_mul,two_mul]
+  exact add_le_add ((mul_le_mul (hL' p) (hp p) (abs_nonneg _) hL.le).trans hr)
+    ((mul_le_of_le_one_right (abs_nonneg _) (hp' p)).trans hx)
+
+lemma mod_sec (hB : Smooth B) (hP : Smooth P)
+    (hL : 0 < L) (hL' : ∀ x, |deriv B x| ≤ L) (hp : ∀ x, |P x| ≤ r)
+    (hp' : ∀ x, |deriv P x| ≤ 1) (hx : |B p - a| ≤ z) (hr : L*r ≤ z)
+    (hh : h ≠ 0) :
+    |sec (M+B*P) p h - (sec M p h + a*sec P p h)| ≤ 2*z := by
+  rw [sec_sum, add_sub_add_left_eq_sub,
+    show sec (B*P) p h - a*sec P p h =
+      sec B p h * P (p+h) + (B p-a)*sec P p h by simp only [sec,Pi.mul_apply]; ring]
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_mul,two_mul]
+  exact add_le_add ((mul_le_mul (sec_bound hB.diff hh hL' p) (hp _) (abs_nonneg _) hL.le).trans hr)
+    ((mul_le_of_le_one_right (abs_nonneg _) (sec_bound hP.diff hh hp' p)).trans hx)
+
+end
+
+/-! ## The continuously differentiable wave -/
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+variable {U : Set ℝ} {W F : ℝ → ℝ} {μ τ q : ℝ}
+
+/-- On the chosen region the derivative either drops or produces a
+crossing. Outside it, the new secant slopes change slowly at comparable
+radii. The long secants are small everywhere. -/
+structure Wave (U : Set ℝ) (b μ c q τ : ℝ) (W : ℝ → ℝ) : Prop where
+  smooth : Smooth W
+  size : ∀ x, |W x| ≤ τ*q/2
+  bound : ∀ x, |deriv W x| ≤ 4
+  side : ∀ p ∈ unitSeg, p ∉ U → ∀ u v : ℝ, u ≠ 0 → 10*b*|u| ≤ |v| → |v| ≤ |u| →
+    |sec W p u - sec W p v| ≤ τ
+  core : ∀ p ∈ unitSeg, p ∈ U → -μ/4 ≤ deriv W p →
+    Robust (10*b) q 2 (c*μ/8) (err W p)
+
+/-- The slow background reaches the full negative offset on the finite
+boundary. This lets the multiplier of a much faster wave go to zero
+continuously while keeping the bottom of the derivative fixed inside. -/
+lemma shape_wave (C : Cell b μ c F) (hb : 0 < b) (hf : (frontier U).Finite)
+    (hq : 0 < q) (ht : 0 < τ) : ∃ W, Wave U b μ c q τ W := by
+  have hm := C.pos
+  have hc := C.margin
+  let z := min (τ/16) (min (μ/32) (c*μ/64))
+  have hz : 0 < z := by unfold z; positivity
+  have hz1 : z ≤ τ/16 := min_le_left _ _
+  have hz2 : z ≤ μ/32 ∧ z ≤ c*μ/64 := le_min_iff.mp (min_le_right _ _)
+  obtain ⟨M,hM,hM0,hM1,hM2,hM3⟩ :=
+    background hb hf hm (half_pos ht) (show 0 < τ*q/4 by positivity)
+  obtain ⟨A,hA,hA1,hA2,hA3⟩ := mask hm hM hM1 hM2
+  obtain ⟨B,L,hB,hL,hB0,hB1,hB2⟩ := average hA hA1 hz
+  obtain ⟨s,hs,_,hsmall⟩ := hM.small hz
+  let d := min (min s q) (min (z/L) (τ*q/4))
+  have hd : 0 < d := by unfold d; positivity
+  have hd1 : d ≤ s ∧ d ≤ q := le_min_iff.mp (min_le_left _ _)
+  have hd2 : d ≤ z/L ∧ d ≤ τ*q/4 := le_min_iff.mp (min_le_right _ _)
+  have hL2 : L*d ≤ z := by rw [mul_comm]; exact (le_div_iff₀ hL).mp hd2.1
+  let P := train F d
+  have hP : Smooth P := C.train_smooth hd
+  have hP0 : ∀ x, |P x| ≤ d := C.train_size hd
+  have hP1 (x : ℝ) : |deriv P x| ≤ 1 := by
+    unfold P
+    rw [C.train_der hd]
+    exact C.bound _
+  let W := M+B*P
+  have hder (x : ℝ) (hx : x ∈ unitSeg) :
+      |deriv W x - (deriv M x+A x*deriv P x)| ≤ 2*z :=
+    mod_der hM hB hP hL hB1 hP0 hP1 (hB2 x hx) hL2
+  have hsec (x : ℝ) (hx : x ∈ unitSeg) (u : ℝ) (hu : u ≠ 0) :
+      |sec W x u - (sec M x u + A x*sec P x u)| ≤ 2*z :=
+    mod_sec hB hP hL hB1 hP0 hP1 (hB2 x hx) hL2 hu
+  refine ⟨W,hM.add (hB.mul hP),?_,?_,?_,?_⟩
+  · intro x
+    apply (abs_add_le (M x) (B x*P x)).trans
+    rw [abs_mul]
+    have h1 := mul_le_of_le_one_left (abs_nonneg (P x)) (hB0 x)
+    linarith [hM0 x,hP0 x,hd2.2]
+  · intro x
+    unfold W
+    rw [deriv_add (hM.diff x) ((hB.mul hP).diff x),deriv_mul (hB.diff x) (hP.diff x)]
+    apply (abs_add_le _ _).trans
+    apply (add_le_add le_rfl (abs_add_le _ _)).trans
+    rw [abs_mul,abs_mul,abs_of_nonpos (hM1 x).2]
+    have h1 := mul_le_mul (hB1 x) (hP0 x) (abs_nonneg _) hL.le
+    have h2 := mul_le_of_le_one_left (abs_nonneg (deriv P x)) (hB0 x)
+    linarith [hP1 x,(hM1 x).1,hz2.1,C.upper]
+  · intro p hp ho u v hu hv hv'
     have hv0 : v ≠ 0 := abs_pos.mp
       ((mul_pos (by positivity) (abs_pos.mpr hu)).trans_le hv)
-    exact (abs_sub _ _).trans (by push_cast; linarith [h x hx u hu hr, h x hx v hv0 (hv'.trans hr)])
+    have h1 := hsec p hp u hu
+    have h2 := hsec p hp v hv0
+    rw [hA3 p ho,zero_mul,add_zero] at h1 h2
+    have h3 := abs_le.mp (hM3 p hp u v hu hv hv')
+    exact abs_le.mpr ⟨by linarith [abs_le.mp h1,abs_le.mp h2],
+      by linarith [abs_le.mp h1,abs_le.mp h2]⟩
+  · intro p hp hi hw
+    have h1 := hder p hp
+    have h2 := hA2 p hi
+    have h3 := hA1 p
+    have h4 : 2*μ/3 ≤ A p*(deriv P p + μ) := by
+      linarith [(abs_le.mp h1).1,(abs_le.mp h1).2,hz2.1]
+    have hA4 : μ/4 ≤ A p := by
+      have hle : deriv P p + μ ≤ 2 := by linarith [(abs_le.mp (hP1 p)).2,C.upper]
+      linarith [mul_le_mul_of_nonneg_left hle h3.1]
+    have ha : 0 < A p := by linarith
+    have hp' : -μ/2 ≤ deriv P p := by
+      by_contra! hh
+      have hle := mul_le_mul_of_nonneg_left (show deriv P p + μ ≤ μ/2 by linarith) ha.le
+      linarith [mul_le_of_le_one_left (half_pos hm).le h3.2]
+    apply (C.train_hit hd hp').rescale (r := 1) (k := A p) (d := 5*z)
+      one_ne_zero ha (by simpa using hd1.2) (by linarith [h3.2])
+      (by linarith [hz2.2,mul_le_mul_of_nonneg_left hA4 hc.le,mul_pos hc hm])
+    intro u hu hur
+    have h5 := hsmall p hp u hu (hur.trans hd1.1)
+    rw [err_eq M p hu] at h5
+    rw [one_mul,err_eq _ _ hu,err_eq _ _ hu]
+    have h6 := abs_le.mp (hsec p hp u hu)
+    exact abs_le.mpr ⟨by linarith only [h6,abs_le.mp h1,abs_le.mp h5],
+      by linarith only [h6,abs_le.mp h1,abs_le.mp h5]⟩
 
-lemma record_step (C : Cell b μ c F) (HB : 0 < b) (hb : b ≤ 1)
-    (hR : Gauge S R) (hr : ∀ x, R x ≤ b) (he : 0 < ε) (he1 : ε ≤ 1)
-    (he2 : 12*ε ≤ μ) (A : Record f R S b c μ ε n U Q) :
-    ∃ V W, Record f R S b c μ ε (n+1) V W := by
-  obtain ⟨q', G', _, hsmall⟩ := gauges A.nice.diff A.reg.op
-    (fun x hx => (A.smooth x hx).continuousWithinAt) he HB hb
-  let q (x : ℝ) := min (q' x) (R x)
-  have G : Gauge U q := G'.cut hR A.sub
-  have qle (x : ℝ) : q x ≤ R x := min_le_right _ _
-  have old (x : ℝ) (hx : x ∈ U) (u : ℝ) (hu : u ≠ 0) (hh : b * |u| ≤ q x) :
-      |err Q x u| ≤ ε := hsmall x hx u hu (hh.trans (min_le_left _ _))
-  let W := wave F q ε
-  have dw : Differentiable ℝ W := wave_diff C G he
-  let V := {x ∈ U | deriv W x < -μ/2}
-  have hv : V ⊆ U := fun _ hx => hx.1
-  have hdQ : deriv (Q+W) = deriv Q + deriv W :=
-    funext fun x => deriv_add (A.nice.diff x) (dw x)
-  refine ⟨V,Q+W,A.nice.add (wave_nice C G he A.reg),?_,?_,hv.trans A.sub,
-    next_region C G he A.reg,?_,?_,?_,?_⟩
-  · intro x
-    rw [hdQ, Pi.add_apply, add_sub_right_comm]
-    push_cast
-    exact (abs_add_le _ _).trans (add_le_add (A.change x) (wave_bound C G he _))
-  · rw [Pi.add_apply, add_sub_right_comm]
-    push_cast
-    refine (abs_add_le _ _).trans (add_le_add A.val ?_)
-    exact (wave_size C G he _).trans (mul_le_one₀ he1 (sq_nonneg _)
-      (by nlinarith [G.cap 0,G.nn 0]))
-  · intro x hx
-    rw [hdQ]
-    exact (A.smooth x hx.1).add (wave_cont C G he hx.1)
-  · intro x hx
-    have hh := (hR.pos x (A.sub hx.1)).ne'
-    have hw : |sec W x (R x)| ≤ 3*ε :=
-      wave_sec C G he hh ((qle _).trans (le_abs_self _))
-    rw [err_add A.nice.diff dw, err_eq W _ hh]
-    push_cast
-    linarith only [A.gain x hx.1, (abs_le.mp hw).1, hx.2, he2]
-  · intro x hx u v hu hv1 hv2 hr'
-    have hp := abs_pos.mpr hu
-    have hv0 : v ≠ 0 := abs_pos.mp ((mul_pos (by positivity) hp).trans_le hv1)
-    rw [err_add A.nice.diff dw, err_add A.nice.diff dw]
-    push_cast
-    have hn : 0 ≤ (n:ℝ)*ε := by positivity
-    rcases le_total (q x) |v| with hl|hl
-    · have hu' : |sec W x u| ≤ 3*ε := wave_sec C G he hu (hl.trans hv2)
-      have hv' : |sec W x v| ≤ 3*ε := wave_sec C G he hv0 hl
-      rw [err_eq W x hu,err_eq W x hv0]
-      have hd := abs_le.mp (A.osc x hx.1 u v hu hv1 hv2 hr')
-      exact abs_le.mpr ⟨by linarith only [hd,abs_le.mp hu',abs_le.mp hv'],
-        by linarith only [hd,abs_le.mp hu',abs_le.mp hv']⟩
-    · have hs : b*|u| ≤ q x := by nlinarith
-      have hu' := abs_le.mp (old x hx.1 u hu hs)
-      have hv' := abs_le.mp (old x hx.1 v hv0
-        ((mul_le_mul_of_nonneg_left hv2 HB.le).trans hs))
-      have hw (z : ℝ) (hz : z ≠ 0) : |sec W x z| ≤ 1 :=
-        sec_bound dw hz (wave_bound C G he) _
-      rw [err_eq W x hu, err_eq W x hv0]
-      exact abs_le.mpr ⟨by linarith only [hu',hv',hn,he,abs_le.mp (hw u hu),abs_le.mp (hw v hv0)],
-        by linarith only [hu',hv',hn,he,abs_le.mp (hw u hu),abs_le.mp (hw v hv0)]⟩
-  · intro x hx hn
-    by_cases hx' : x ∈ U
-    · have hhit := wave_hit C G he he1 hx' (show -μ/2 ≤ deriv W x from
-        le_of_not_gt fun h => hn ⟨hx',h⟩)
-      refine hhit.widen ((qle x).trans ((hr x).trans (by linarith))) le_rfl
-        (d := ε) (by push_cast; nlinarith [show 0 ≤ (n:ℝ)*ε by positivity]) ?_
-      intro u hu hub
-      rw [err_add A.nice.diff dw, add_sub_cancel_right]
-      exact old x hx' u hu ((mul_le_of_le_one_left (abs_nonneg _) hb).trans hub)
-    · refine (A.won x hx hx').widen le_rfl le_rfl (d := 3*ε) (by push_cast; linarith) ?_
-      intro u hu _
-      rw [err_add A.nice.diff dw, add_sub_cancel_left, err_eq _ _ hu,
-        show deriv W x = 0 from (wave_out C G he hx').deriv, sub_zero]
-      exact wave_sec C G he hu ((G.zero _ hx').trans_le (abs_nonneg _))
-
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-variable {U S : Set ℝ} {R F Q : ℝ → ℝ} {ε μ : ℝ} {n : ℕ}
+variable {U : Set ℝ} {Q W : ℝ → ℝ} {μ τ q m : ℝ}
 
-/-- Any point not covered by an individual peak has accumulated
-enough drift to cross a large level, with small relative variation. -/
-lemma record_finish (C : Cell b μ c F) (hb : 0 < b) (hb' : b < 1/100)
-    (hR : Gauge S R) (hr : ∀ x, R x ≤ b) (_he : 0 < ε) (he1 : ε ≤ 1)
-    (hc : (3*n + 2 : ℝ)*ε ≤ c) (hn : (n:ℝ)*ε ≤ 1)
-    (hbig : 100 ≤ b*(n*μ)) (A : Record f R S b c μ ε n U Q)
-    (x : ℝ) (hx : x ∈ S) : Robust (10*b) (10*b) (n+3) ε (err Q x) := by
-  by_cases hu : x ∈ U
-  · have hm : 100 < (n:ℝ)*μ := by
-      nlinarith [show (0:ℝ) ≤ (n:ℝ)*μ from mul_nonneg (by positivity) C.pos.le]
-    have hh := hR.pos x hx
+/-- Away from the active region, even a transition layer is harmless.
+If the new error is large somewhere, slow variation forces a crossing.
+If it is small, the previous crossing survives. -/
+lemma Wave.preserve (H : Wave U b μ c q τ W)
+    (hb : 0 < b) (hq : 0 < q) (hq' : q ≤ 10*b)
+    (ht : 0 < τ) (ht' : 4*τ ≤ e) (he : 0 < e) (he' : e < 1)
+    (hsep : 10*τ ≤ b*e) (hm : 8*e ≤ m)
+    (hp : p ∈ unitSeg) (ho : p ∉ U) (hQ : Smooth Q)
+    (hs : ∀ h : ℝ, h ≠ 0 → |h| ≤ q → |err Q p h| ≤ τ)
+    (hr : Robust (10*b) (10*b) 2 m (err Q p)) :
+    Robust (10*b) (10*b) 2 τ (err (Q+W) p) := by
+  by_cases h : ∀ u : ℝ, u ≠ 0 → |u| ≤ q → |err W p u| ≤ 2*e
+  · apply hr.widen le_rfl le_rfl (d := 4*e) (by linarith)
+    intro u hu _
+    rw [err_add hQ.diff H.smooth.diff,add_sub_cancel_left]
+    rcases le_total |u| q with hl|hl
+    · exact (h u hu hl).trans (by linarith)
+    · have h1 := h q hq.ne' (abs_of_pos hq).le
+      rw [err_eq W p hq.ne'] at h1
+      have h2 := sec_tiny H.size ht p hu hl
+      have h3 := sec_tiny H.size ht p hq.ne' (abs_of_pos hq).ge
+      rw [err_eq W p hu]
+      exact abs_le.mpr ⟨by linarith [abs_le.mp h1,abs_le.mp h2,abs_le.mp h3],
+        by linarith [abs_le.mp h1,abs_le.mp h2,abs_le.mp h3]⟩
+  push Not at h
+  obtain ⟨w,hw,hwq,hw'⟩ := h
+  intro Y hY
+  have near (u : ℝ) (hu : u ≠ 0) (hu' : |u| ≤ q) : |Y u - err W p u| ≤ 2*τ := by
+    have h1 := hY u hu (hu'.trans hq')
+    rw [err_add hQ.diff H.smooth.diff] at h1
+    have h2 := hs u hu hu'
+    exact abs_le.mpr ⟨by linarith [abs_le.mp h1,abs_le.mp h2],
+      by linarith [abs_le.mp h1,abs_le.mp h2]⟩
+  refine ⟨e,he,by linarith,w,hw,hwq.trans hq',?_,?_⟩
+  · have hh := abs_sub_abs_le_abs_sub (err W p w) (Y w)
+    rw [abs_sub_comm] at hh
+    linarith [near w hw hwq]
+  · intro u hu hu' hc v hv hv'
+    have hv0 : v ≠ 0 := abs_pos.mp ((mul_pos (by positivity) (abs_pos.mpr hu)).trans_le hv)
+    have h1 := near u hu (hu'.trans hwq)
+    have h2 := near v hv0 (hv'.trans (hu'.trans hwq))
+    have h3 : |err W p u - err W p v| ≤ τ := by
+      rw [err_eq W p hu,err_eq W p hv0, sub_sub_sub_cancel_right]
+      exact H.side p hp ho u v hu hv hv'
+    have h4 := abs_sub_le (Y u) (err W p u) (Y v)
+    have h5 := abs_sub_le (err W p u) (err W p v) (Y v)
+    rw [abs_sub_comm (err W p v)] at h5
+    linarith only [hc,h1,h2,h3,h4,h5,hsep,ht,abs_sub_abs_le_abs_sub (Y u) (Y v)]
+
+end
+
+/-! ## Finite iteration -/
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+/-- At stage j the unresolved points lie in a compact K. We keep the
+bounds on an open neighborhood V of K so that the next wave can turn
+off a little outside K. -/
+structure Progress (f : ℝ → ℝ) (b μ R δ : ℝ) (j : ℕ)
+    (K V : Set ℝ) (m : ℝ) (Q : ℝ → ℝ) : Prop where
+  reg : Smooth Q
+  change : ∀ x, |deriv Q x - deriv f x| ≤ 4*j
+  val : |Q 0 - f 0| ≤ 4*j
+  compact : IsCompact K
+  openV : IsOpen V
+  sub : K ⊆ V
+  pos : 0 < m
+  settled : ∀ p ∈ unitSeg, p ∉ K → Robust (10*b) (10*b) 2 m (err Q p)
+  gain : ∀ p ∈ unitSeg, p ∈ V → j*μ/16 - 1 ≤ err Q p R
+  osc : ∀ p ∈ unitSeg, p ∈ V → ∀ u v : ℝ, u ≠ 0 → 10*b*|u| ≤ |v| → |v| ≤ |u| →
+    |u| ≤ R → |err Q p u - err Q p v| ≤ 10+j*δ
+
+variable {Q F W : ℝ → ℝ} {V K U : Set ℝ} {R δ μ q m τ : ℝ} {j : ℕ}
+
+lemma start_progress (hf : Smooth f) (hb : 0 < b)
+    (hR : 0 < R) (hs : ∀ p ∈ unitSeg, ∀ u : ℝ, u ≠ 0 → |u| ≤ R → |err f p u| ≤ 1)
+    (μ δ : ℝ) : Progress f b μ R δ 0 unitSeg univ 1 f := by
+  refine ⟨hf,by simp,by simp,isCompact_Icc,isOpen_univ,subset_univ _,one_pos,?_,?_,?_⟩
+  · exact fun p hp h => (h hp).elim
+  · intro p hp _
+    simpa using (abs_le.mp (hs p hp R hR.ne' (abs_of_pos hR).le)).1
+  · intro p hp _ u v hu hv hv' hur
+    have hv0 : v ≠ 0 := abs_pos.mp ((mul_pos (by positivity) (abs_pos.mpr hu)).trans_le hv)
+    exact (abs_sub _ _).trans (by
+      push_cast
+      linarith [hs p hp u hu hur,hs p hp v hv0 (hv'.trans hur)])
+
+lemma progress_push (H : Progress f b μ R δ j K V m Q) (A : Wave U b μ c q τ W)
+    (hKU : K ⊆ U) (hUV : closure U ⊆ V)
+    (hb : 0 < b) (hb' : b < 1/100)
+    (hq : 0 < q) (hqr : q ≤ R) (hR : R ≤ b) (ht : 0 < τ) (ht1 : τ ≤ 1)
+    (htm : τ ≤ μ/16) (htd : 2*τ ≤ δ) (htc : 2*τ ≤ c*μ/8)
+    (he : 0 < e) (he' : e < 1) (hem : 8*e ≤ m) (hte : 4*τ ≤ e) (hsep : 10*τ ≤ b*e)
+    (hs : ∀ p ∈ unitSeg, ∀ u : ℝ, u ≠ 0 → b*|u| ≤ q → |err Q p u| ≤ τ) :
+    ∃ K' V' : Set ℝ, Progress f b μ R δ (j+1) K' V' τ (Q+W) := by
+  let K' := (unitSeg ∩ closure U) ∩ {p | deriv W p ≤ -μ/4}
+  let V' := V ∩ {p | deriv W p < -μ/8}
+  have hw := A.smooth
+  have hk : IsCompact K' := (isCompact_Icc.inter_right isClosed_closure).inter_right
+    (isClosed_le hw.cont continuous_const)
+  have hv : IsOpen V' := H.openV.inter (isOpen_lt hw.cont continuous_const)
+  have hkv : K' ⊆ V' := by
+    intro x hx
+    have h1 : deriv W x ≤ -μ/4 := hx.2
+    exact ⟨hUV hx.1.2,by change deriv W x < -μ/8; linarith⟩
+  refine ⟨K',V',H.reg.add hw,?_,?_,hk,hv,hkv,ht,?_,?_,?_⟩
+  · intro x
+    rw [deriv_add (H.reg.diff x) (hw.diff x),add_sub_right_comm]
+    push_cast
+    exact (abs_add_le _ _).trans (by linarith [H.change x,A.bound x])
+  · rw [Pi.add_apply,add_sub_right_comm]
+    push_cast
+    have hq1 : q ≤ 1 := by linarith
+    exact (abs_add_le _ _).trans (by linarith [H.val,A.size 0,mul_le_one₀ ht1 hq.le hq1])
+  · intro x hx hout
+    have hq' : q ≤ 10*b := by linarith
+    have hs' (u : ℝ) (hu : u ≠ 0) (hur : |u| ≤ q) : |err Q x u| ≤ τ :=
+      hs x hx u hu ((mul_le_of_le_one_left (abs_nonneg _) (by linarith : b ≤ 1)).trans hur)
+    by_cases hi : x ∈ U
+    · have hd : -μ/4 ≤ deriv W x := le_of_not_gt fun h =>
+        hout ⟨⟨hx,subset_closure hi⟩,h.le⟩
+      apply (A.core x hx hi hd).widen hq' le_rfl (d := τ) (by linarith)
+      intro u hu hur
+      rw [err_add H.reg.diff hw.diff,add_sub_cancel_right]
+      exact hs' u hu hur
+    · exact A.preserve hb hq hq' ht hte he he' hsep hem hx hi H.reg hs'
+        (H.settled x hx fun h => hi (hKU h))
+  · intro x hx hi
+    have hR0 := hq.trans_le hqr
+    have h1 := sec_tiny A.size ht x hR0.ne' (hqr.trans (abs_of_pos hR0).ge)
+    have h2 : deriv W x < -μ/8 := hi.2
+    rw [err_add H.reg.diff hw.diff,err_eq W x hR0.ne']
+    push_cast
+    linarith [H.gain x hx hi.1,(abs_le.mp h1).1]
+  · intro x hx hi u v hu hv1 hv2 hu'
+    have hv0 : v ≠ 0 := abs_pos.mp ((mul_pos (by positivity) (abs_pos.mpr hu)).trans_le hv1)
+    rw [err_add H.reg.diff hw.diff,err_add H.reg.diff hw.diff,err_eq W x hu,
+      err_eq W x hv0,add_sub_add_comm,sub_sub_sub_cancel_right]
+    apply (abs_add_le _ _).trans
+    push_cast
+    rcases le_total q |v| with h|h
+    · have h1 := sec_tiny A.size ht x hu (h.trans hv2)
+      have h2 := sec_tiny A.size ht x hv0 h
+      exact (add_le_add (H.osc x hx hi.1 u v hu hv1 hv2 hu') (abs_sub _ _)).trans
+        (by linarith)
+    · have h1 : b*|u| ≤ q := by nlinarith [abs_pos.mpr hu]
+      have h2 := hs x hx v hv0 ((mul_le_mul_of_nonneg_left hv2 hb.le).trans h1)
+      have h3 := sec_bound hw.diff hu A.bound x
+      have h4 := sec_bound hw.diff hv0 A.bound x
+      have hδ : 0 < δ := by linarith
+      exact (add_le_add (abs_sub _ _) (abs_sub _ _)).trans
+        (by linarith [hs x hx u hu h1, mul_nonneg (Nat.cast_nonneg (α := ℝ) j) hδ.le])
+
+end
+
+section
+
+variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+
+variable {Q F : ℝ → ℝ} {V K : Set ℝ} {R δ μ m : ℝ} {j : ℕ}
+
+lemma progress_step (C : Cell b μ c F) (H : Progress f b μ R δ j K V m Q)
+    (hb : 0 < b) (hb' : b < 1/100) (hδ : 0 < δ) (hr : 0 < R) (hr' : R ≤ b) :
+    ∃ K' V' m' Q', Progress f b μ R δ (j+1) K' V' m' Q' := by
+  obtain ⟨U,hKU,hUV,hf⟩ := between H.compact H.openV H.sub
+  let e := min 1 m / 8
+  have hm := H.pos
+  have hu := C.pos
+  have hc := C.margin
+  have he : 0 < e := by unfold e; positivity
+  have he' : e < 1 := by unfold e; linarith [min_le_left 1 m]
+  have he'' : 8*e ≤ m := by unfold e; linarith [min_le_right 1 m]
+  let τ := min (μ/16) (min (δ/2) (min (c*μ/16) (b*e/10)))
+  have ht : 0 < τ := by unfold τ; positivity
+  have h1 : τ ≤ μ/16 ∧ τ ≤ δ/2 ∧ τ ≤ c*μ/16 ∧ τ ≤ b*e/10 := by
+    simpa only [le_min_iff] using
+      (show τ ≤ min (μ/16) (min (δ/2) (min (c*μ/16) (b*e/10))) from le_rfl)
+  rcases h1 with ⟨h1,h2,h3,h4⟩
+  obtain ⟨s,hs,_,hh⟩ := H.reg.small ht
+  let q := min R (b*s)
+  have hq : 0 < q := lt_min hr (mul_pos hb hs)
+  obtain ⟨W,A⟩ := shape_wave C hb hf hq ht
+  obtain ⟨K',V',D⟩ := progress_push H A hKU hUV hb hb' hq (min_le_left _ _) hr' ht
+    (by linarith [C.upper]) h1 (by linarith) (by linarith) he he' he'' (by nlinarith)
+    (by linarith) (fun x hx u h h' =>
+      hh x hx u h ((mul_le_mul_iff_right₀ hb).mp (h'.trans (min_le_right _ _))))
+  exact ⟨K',V',_,_,D⟩
+
+lemma progress_finish (C : Cell b μ c F) (H : Progress f b μ R δ j K V m Q)
+    (hb : 0 < b) (hb' : b < 1/100) (hr : 0 < R) (hr' : R ≤ b)
+    (hbig : 1000 ≤ b*(j*μ)) (hδ : (j:ℝ)*δ ≤ 1)
+    (p : ℝ) (hp : p ∈ unitSeg) :
+    Robust (10*b) (10*b) (4*j+3) (min m 1) (err Q p) := by
+  have hm : 1000 < (j:ℝ)*μ := by
+    nlinarith [show (0:ℝ) ≤ (j:ℝ)*μ from mul_nonneg (by positivity) C.pos.le]
+  have hm1 := min_le_right m (1:ℝ)
+  by_cases hi : p ∈ K
+  · have hi' := H.sub hi
     intro Y hY
-    have he' : (n:ℝ)*μ/8 < n+3 := by
-      linarith [mul_le_mul_of_nonneg_left C.upper (Nat.cast_nonneg (α := ℝ) n),
-        Nat.cast_nonneg (α := ℝ) n]
-    have hwidth : |R x| ≤ 10*b := by rw [abs_of_pos hh]; linarith [hr x]
-    refine ⟨n*μ/8, by linarith, he', R x, hh.ne', hwidth, ?_, ?_⟩
-    · linarith [A.gain x hu, (abs_le.mp (hY (R x) hh.ne' hwidth)).1, le_abs_self (Y (R x))]
+    have he : (j:ℝ)*μ/32 < 4*j+3 := by
+      linarith [mul_le_mul_of_nonneg_left C.upper (Nat.cast_nonneg (α := ℝ) j),
+        Nat.cast_nonneg (α := ℝ) j]
+    have hwidth : |R| ≤ 10*b := by rw [abs_of_pos hr]; linarith
+    refine ⟨j*μ/32, by linarith, he, R, hr.ne', hwidth, ?_, ?_⟩
+    · linarith [H.gain p hp hi', (abs_le.mp (hY R hr.ne' hwidth)).1, le_abs_self (Y R)]
     · intro u hne hub hhit v hv hv'
       have hv0 : v ≠ 0 := abs_pos.mp
         ((mul_pos (by positivity) (abs_pos.mpr hne)).trans_le hv)
       have h1 := hY u hne (hub.trans hwidth)
       have h2 := hY v hv0 (hv'.trans (hub.trans hwidth))
-      have h3 := A.osc x hu u v hne hv hv' (hub.trans (abs_of_pos hh).le)
-      have h4 := abs_sub_le (Y u) (err Q x u) (Y v)
-      have h5 := abs_sub_le (err Q x u) (err Q x v) (Y v)
-      rw [abs_sub_comm (err Q x v)] at h5
+      have h3 := H.osc p hp hi' u v hne hv hv' (hub.trans (abs_of_pos hr).le)
+      have h4 := abs_sub_le (Y u) (err Q p u) (Y v)
+      have h5 := abs_sub_le (err Q p u) (err Q p v) (Y v)
+      rw [abs_sub_comm (err Q p v)] at h5
       have h6 := abs_sub_abs_le_abs_sub (Y u) (Y v)
-      linarith only [h1,h2,h3,h4,h5,h6,hhit,hbig,hn,he1]
-  · exact (A.won x hx hu).widen le_rfl (by linarith [Nat.cast_nonneg (α := ℝ) n])
-      (d := 0) (by linarith) (by intros; simp)
+      linarith only [h1,h2,h3,h4,h5,h6,hhit,hbig,hδ,hm1]
+  · exact (H.settled p hp hi).widen le_rfl (by linarith [Nat.cast_nonneg (α := ℝ) j])
+      (d := 0) (by linarith [min_le_left m (1:ℝ)]) (by intros; simp)
 
-lemma packet (hb : 0 < b) (hb' : b < 1/100) :
-    ∃ n : ℕ, ∃ ε > (0:ℝ), ∀ f : ℝ → ℝ, Nice f →
-      ∀ S : Set ℝ, IsOpen S → (Sᶜ).Countable →
-      (∀ x ∈ S, ContinuousAt (deriv f) x) →
-      ∃ Q, Nice Q ∧ (∀ x, |deriv Q x - deriv f x| ≤ n) ∧ |Q 0 - f 0| ≤ n ∧
-        ∀ x ∈ S, Robust (10*b) (10*b) (n+3) ε (err Q x) := by
+/-- The number of waves and the cost bound are independent of the old
+function. The stability margin only needs to be positive. -/
+lemma smooth_packet (hb : 0 < b) (hb' : b < 1/100) :
+    ∃ n : ℕ, ∀ f, Smooth f →
+      ∃ Q, Smooth Q ∧ (∀ x, |deriv Q x - deriv f x| ≤ 4*n) ∧ |Q 0 - f 0| ≤ 4*n ∧
+        ∃ m > (0:ℝ), ∀ x ∈ unitSeg, Robust (10*b) (10*b) (4*n+3) m (err Q x) := by
   obtain ⟨μ,c,F,C⟩ := cell_exists hb hb'
   have hm := C.pos
-  have hc := C.margin
-  obtain ⟨n,hn⟩ := exists_nat_gt (100/(b*μ))
-  have hbig : 100 ≤ b*(n*μ) := by
+  obtain ⟨n,hn⟩ := exists_nat_gt (1000/(b*μ))
+  have hbig : 1000 ≤ b*(n*μ) := by
     rw [div_lt_iff₀ (mul_pos hb hm)] at hn
     linarith
-  let ε := min (μ/12) (min (c/(3*n+2)) (1/((n:ℝ)+1)))
-  have he : 0 < ε := by unfold ε; positivity
-  have he2 : 12*ε ≤ μ := by linarith [(min_le_left (μ/12) (min (c/(3*n+2)) (1/((n:ℝ)+1))) :
-    ε ≤ μ/12)]
-  have he1 : ε ≤ 1 := by linarith [C.upper]
-  have hsm : ε ≤ min (c/(3*n+2)) (1/((n:ℝ)+1)) := min_le_right _ _
-  have hsm1 := (le_div_iff₀ (by positivity)).mp (le_min_iff.mp hsm).1
-  have hsm2 := (le_div_iff₀ (by positivity)).mp (le_min_iff.mp hsm).2
-  refine ⟨n,ε,he,?_⟩
-  intro f hf S hS hsc hs
-  obtain ⟨R,hR,hr,A⟩ := record_zero hf hS hsc hs hb (by linarith) he he1 c μ
-  have all (j : ℕ) : ∃ U Q, Record f R S b c μ ε j U Q := by
+  let δ := 1/((n:ℝ)+1)
+  have hδ : 0 < δ := by unfold δ; positivity
+  have hδ' : (n:ℝ)*δ ≤ 1 := by
+    unfold δ
+    field_simp
+    linarith
+  refine ⟨n,?_⟩
+  intro f hf
+  obtain ⟨s,hs,_,H⟩ := hf.small one_pos
+  let R := min s b
+  have hr : 0 < R := lt_min hs hb
+  have hr' : R ≤ b := min_le_right _ _
+  have all (j : ℕ) : ∃ K V m Q, Progress f b μ R δ j K V m Q := by
     induction j with
-    | zero => exact ⟨S,f,A⟩
+    | zero =>
+      exact ⟨_,_,_,_,start_progress hf hb hr
+        (fun p hp u hu h => H p hp u hu (h.trans (min_le_left _ _))) μ δ⟩
     | succ j ih =>
-      obtain ⟨U,Q,H⟩ := ih
-      exact record_step C hb (by linarith) hR hr he he1 he2 H
-  obtain ⟨U,Q,H⟩ := all n
-  exact ⟨Q,H.nice,H.change,H.val,
-    record_finish C hb hb' hR hr he he1 (by linarith) (by linarith) hbig H⟩
+      obtain ⟨K,V,m,Q,D⟩ := ih
+      exact progress_step C D hb hb' hδ hr hr'
+  obtain ⟨K,V,m,Q,D⟩ := all n
+  exact ⟨Q,D.reg,D.change,D.val,min m 1,lt_min D.pos one_pos,
+    progress_finish C D hb hb' hr hr' hbig hδ'⟩
 
-end Rough
 end
 
+/-! ## Scaling and passage to the limit -/
 
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
@@ -1631,105 +1802,34 @@ lemma err_scale (hf : Differentiable ℝ f) (k p u : ℝ) :
   ring
 
 /-- Rescaling the finite packet makes the cost arbitrarily small. -/
-lemma regular_step (hf : Nice f) (hb : 0 < b) (hb' : b < 1/100) (hr : 0 < r) :
-    ∃ g, Nice g ∧ Close f g r ∧ ∃ E : Set ℝ, E.Countable ∧ ∃ c > (0:ℝ),
-      ∀ x ∉ E, Robust (10*b) (10*b) (10*b) c (err g x) := by
-  obtain ⟨n,ε,he,H⟩ := packet hb hb'
-  let k := min (10*b) r / (n+3)
+lemma regular_step (hf : Smooth f) (hb : 0 < b) (hb' : b < 1/100) (hr : 0 < r) :
+    ∃ g, Smooth g ∧ Close f g r ∧ ∃ c > (0:ℝ),
+      ∀ x ∈ unitSeg, Robust (10*b) (10*b) (10*b) c (err g x) := by
+  obtain ⟨n,H⟩ := smooth_packet hb hb'
+  let k := min (10*b) r / (4*n+3)
   have hk : 0 < k := by unfold k; positivity
-  have hk' : k*(n+3) = min (10*b) r := div_mul_cancel₀ _ (by positivity)
-  have hk1 : k*(n+3) ≤ 10*b := hk'.trans_le (min_le_left _ _)
-  have hk2 : k*n ≤ r := by linarith [min_le_right (10*b) r]
-  obtain ⟨S,hS,hS',hs⟩ := (hf.scale k⁻¹).someOpen
-  obtain ⟨Q,hQ,hQ',hQ0,hq⟩ := H _ (hf.scale k⁻¹) S hS hS' hs
-  have aux (u v : ℝ) (h : |u-k⁻¹*v| ≤ n) : |k*u-v| ≤ r := by
+  have hk' : k*(4*n+3) = min (10*b) r := div_mul_cancel₀ _ (by positivity)
+  have hk1 : k*(4*n+3) ≤ 10*b := hk'.trans_le (min_le_left _ _)
+  have hk2 : k*(4*n) ≤ r := by linarith [min_le_right (10*b) r]
+  obtain ⟨Q,hQ,hQ',hQ0,ε,he,hq⟩ := H _ (hf.scale k⁻¹)
+  have aux (u v : ℝ) (h : |u-k⁻¹*v| ≤ 4*n) : |k*u-v| ≤ r := by
     rw [show k*u-v = k*(u-k⁻¹*v) by field_simp, abs_mul, abs_of_pos hk]
     exact (mul_le_mul_of_nonneg_left h hk.le).trans hk2
-  refine ⟨_,hQ.scale k, ⟨aux _ _ hQ0, ?_⟩, Sᶜ,hS',k*ε,mul_pos hk he,?_⟩
+  refine ⟨_,hQ.scale k, ⟨aux _ _ hQ0, ?_⟩, k*ε,mul_pos hk he,?_⟩
   · intro x
     have hh := hQ' x
     rw [deriv_const_mul _ (hf.diff x)] at hh
     rw [deriv_const_mul _ (hQ.diff x)]
     exact aux _ _ hh
   · intro x hx
-    apply (hq x (notMem_compl_iff.mp hx)).rescale (r := 1) (d := 0)
+    apply (hq x hx).rescale (r := 1) (d := 0)
       one_ne_zero hk (by simp) hk1 (by simp)
     intro u _ _
     simp [err_scale hQ.diff]
 
-end Rough
-end
+def wd (n : ℕ) : ℝ := (1/2:ℝ)^n
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
-
-/-- Insert one much shorter copy of a peak at a prescribed point.
-Here mere differentiability of the old function at p suffices. -/
-lemma special_step (hf : Nice f) (p : ℝ) (hb : 0 < b) (hb' : b < 1/100) (hr : 0 < r) :
-    ∃ g, Nice g ∧ Close f g r ∧ ∃ c > (0:ℝ),
-      Robust (10*b) (10*b) (10*b) c (err g p) := by
-  obtain ⟨μ,c,F,C⟩ := cell_exists hb hb'
-  obtain ⟨x,_,hx⟩ := exists_deriv_eq_slope F zero_lt_one
-    C.diff.continuous.continuousOn C.diff.differentiableOn
-  have hx' : deriv F x = 0 := by
-    rw [hx,C.left 0 (by norm_num),C.right 1 (by norm_num)]
-    norm_num
-  have hit := (C.strong x (by linarith [C.pos])).2
-  let k := min r b
-  have hk : 0 < k := lt_min hr hb
-  have hc : 0 < k*c/2 := half_pos (mul_pos hk C.margin)
-  obtain ⟨δ,hδ,hsmall⟩ := Metric.continuousAt_iff.mp
-    ((err_cont hf.diff p).continuousAt (x := 0)) (k*c/2) hc
-  let d := min δ b
-  have hd : 0 < d := lt_min hδ hb
-  let l := p - d*x
-  let W := fit F l d
-  let J := fun y => k * (W y - W 0)
-  have hJ (y : ℝ) : HasDerivAt J (k*deriv F ((y-l)/d)) y :=
-    ((C.fit_has hd l y).sub_const (W 0)).const_mul k
-  have nj : Nice J := by
-    refine ⟨fun y => (hJ y).differentiableAt, univ,isOpen_univ,by simp,?_⟩
-    rw [show deriv J = fun y => k*deriv F ((y-l)/d) from funext fun y => (hJ y).deriv]
-    exact fun y _ => (C.smooth.comp ((continuous_id.sub continuous_const).div_const d)
-      |>.const_mul k).continuousAt
-  refine ⟨_, hf.add nj, ⟨?_,?_⟩, k*c/2, hc, ?_⟩
-  · simpa [J] using hr.le
-  · intro y
-    rw [deriv_add (hf.diff y) (nj.diff y), add_sub_cancel_left, (hJ y).deriv, abs_mul, abs_of_pos hk]
-    exact (mul_le_of_le_one_right hk.le (C.bound _)).trans (min_le_left _ _)
-  apply hit.rescale (r := d) hd.ne' hk
-    (by rw [abs_of_pos hd]; linarith [show d ≤ b from min_le_right _ _])
-    (by linarith [show k ≤ b from min_le_right _ _]) (d := k*c/2) (by linarith)
-  intro u hu hu'
-  have h0 : (p-l)/d = x := by unfold l; field_simp; ring
-  have h1 : (p+d*u-l)/d = x+u := by unfold l; field_simp; ring
-  have hscale : err J p (d*u) = k*err F x u := by
-    rw [err_eq _ _ (mul_ne_zero hd.ne' hu), err_eq _ _ hu, (hJ p).deriv]
-    simp only [sec,J,W,fit,h0,h1]
-    field_simp
-    ring
-  rw [err_add hf.diff nj.diff, hscale, add_sub_cancel_right]
-  have hd' : d ≤ δ := min_le_left _ _
-  have hdu : dist (d*u) 0 < δ := by
-    rw [Real.dist_eq,sub_zero,abs_mul,abs_of_pos hd]
-    nlinarith
-  simpa [Real.dist_eq] using (hsmall hdu).le
-
-end Rough
-end
-
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
+lemma wd_pos (n : ℕ) : 0 < wd n := by unfold wd; positivity
 
 def acc (n : ℕ) : ℝ := 10 * (wd n / 200)
 
@@ -1738,76 +1838,43 @@ lemma wd_lim : Tendsto wd atTop (𝓝 0) :=
 
 structure Stage where
   fn : ℝ → ℝ
-  nice : Nice fn
+  reg : Smooth fn
   cost : ℝ
   pos : 0 < cost
-  list : ℕ → ℕ → ℝ
-
-/-- Each pair of indices is visited arbitrarily late. -/
-def Stage.target (A : Stage) (n : ℕ) : ℝ :=
-  A.list n.unpair.1 n.unpair.2.unpair.1
 
 structure Next (n : ℕ) (A B : Stage) : Prop where
   change : Close A.fn B.fn A.cost
   halve : B.cost ≤ A.cost/2
-  old : ∀ i < n, B.list i = A.list i
-  hits : ∀ x : ℝ, x ∉ range (B.list n) ∨ x = A.target n →
-    Robust (acc n) (acc n) (acc n) (4*B.cost) (err B.fn x)
+  hits : ∀ p ∈ unitSeg, Robust (acc n) (acc n) (acc n) (4*B.cost) (err B.fn p)
 
 lemma advance (n : ℕ) (A : Stage) : ∃ B, Next n A B := by
   let b := wd n / 200
-  have hb : 0 < b := by unfold b; exact div_pos (wd_pos n) (by norm_num)
+  have hb : 0 < b := div_pos (wd_pos n) (by norm_num)
   have hb' : b < 1/100 := by
-    have hu := wd_anti (Nat.zero_le n)
-    rw [show wd 0 = 1 by simp [wd]] at hu
+    have hu : wd n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
     unfold b
     linarith
-  have ha := half_pos A.pos
-  obtain ⟨g,hg,hfg,c,hc,H⟩ := special_step A.nice (A.target n) hb hb' ha
-  let d := min (A.cost/2) (c/4)
-  have hd : 0 < d := lt_min ha (by positivity)
-  have hd1 : d ≤ A.cost/2 := min_le_left _ _
-  have hd2 : d ≤ c/4 := min_le_right _ _
-  obtain ⟨F,hF,hgF,E,hE,m,hm,K⟩ := regular_step hg hb hb' hd
-  obtain ⟨L,hL⟩ := countable_iff_exists_subset_range.mp hE
-  let v := min d (min (m/4) (c/8))
-  have hv : 0 < v := by unfold v; positivity
-  have hvd : v ≤ d := min_le_left _ _
-  have hvm : v ≤ m/4 ∧ v ≤ c/8 := le_min_iff.mp (min_le_right d _)
-  let B : Stage := ⟨F,hF,v,hv,Function.update A.list n L⟩
-  refine ⟨B,hfg.trans hgF (by linarith), hvd.trans hd1, ?_,?_⟩
-  · intro i hi
-    exact Function.update_of_ne hi.ne _ _
-  · intro x hx
-    change x ∉ range (Function.update A.list n L n) ∨ x = _ at hx
-    rw [Function.update_self] at hx
-    change Robust (10*b) (10*b) (10*b) (4*v) (err F x)
-    rcases hx with hx|hx
-    · exact (K x (fun h => hx (hL h))).widen le_rfl le_rfl (d := 0) (by linarith [hvm.1])
-        (by intros; simp)
-    · subst x
-      exact H.widen le_rfl le_rfl (d := 2*d) (by linarith [hvm.2])
-        (fun _ h _ => hgF.err hg.diff hF.diff _ h)
+  obtain ⟨g,hg,hfg,m,hm,H⟩ := regular_step A.reg hb hb' A.pos
+  let v := min (A.cost/2) (m/4)
+  have hv : 0 < v := lt_min (half_pos A.pos) (by positivity)
+  have hvm : v ≤ m/4 := min_le_right _ _
+  refine ⟨⟨g,hg,v,hv⟩,hfg,min_le_left _ _,?_⟩
+  intro p hp
+  change Robust (10*b) (10*b) (10*b) (4*v) (err g p)
+  exact (H p hp).widen le_rfl le_rfl (d := 0) (by linarith) (by intros; simp)
 
 lemma stages : ∃ S : ℕ → Stage, ∀ n, Next n (S n) (S (n+1)) := by
-  have zero : Nice (fun _ : ℝ => (0:ℝ)) :=
-    ⟨differentiable_const 0, univ,isOpen_univ,by simp, by simp [continuousAt_const]⟩
-  let start : Stage := ⟨_,zero,1,one_pos,fun _ _ => 0⟩
+  let start : Stage := ⟨_,Smooth.zero,1,one_pos⟩
   choose step hstep using advance
   exact ⟨Nat.rec start step,fun n => hstep n _⟩
 
-end Rough
 end
 
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
+section
 
 variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
-variable {S : ℕ → Stage} (hS : ∀ n, Next n (S n) (S (n+1)))
+variable {S : ℕ → Stage}
 
 lemma Close.bound (H : Close f g r) (hf : Differentiable ℝ f) (hg : Differentiable ℝ g)
     (x : ℝ) : |g x - f x| ≤ r * (1+|x|) := by
@@ -1822,9 +1889,7 @@ lemma Close.bound (H : Close f g r) (hf : Differentiable ℝ f) (hg : Differenti
   rw [sub_zero,sub_zero] at h1
   exact h1.trans (add_le_add hh H.val)
 
-include hS
-
-lemma cost_lim : Tendsto (fun n => (S n).cost) atTop (𝓝 0) := by
+lemma cost_lim (hS : ∀ n, Next n (S n) (S (n+1))) : Tendsto (fun n => (S n).cost) atTop (𝓝 0) := by
   have bound (n : ℕ) : (S n).cost ≤ (S 0).cost * wd n := by
     induction n with
     | zero => simp [wd]
@@ -1834,7 +1899,7 @@ lemma cost_lim : Tendsto (fun n => (S n).cost) atTop (𝓝 0) := by
   exact squeeze_zero (fun n => (S n).pos.le) bound
     (by simpa using wd_lim.const_mul (S 0).cost)
 
-lemma close_later {m n : ℕ} (hm : m ≤ n) :
+lemma close_later (hS : ∀ n, Next n (S n) (S (n+1))) {m n : ℕ} (hm : m ≤ n) :
     Close (S m).fn (S n).fn (2*(S m).cost) := by
   have h : Close (S m).fn (S n).fn (2*((S m).cost-(S n).cost)) := by
     induction n,hm using Nat.le_induction with
@@ -1842,37 +1907,6 @@ lemma close_later {m n : ℕ} (hm : m ≤ n) :
     | succ n _ ih => exact ih.trans (hS n).change (by linarith [(hS n).halve])
   have hle : 2*((S m).cost-(S n).cost) ≤ 2*(S m).cost := by linarith [(S n).pos]
   exact ⟨h.val.trans hle,fun x => (h.slope x).trans hle⟩
-
-/-- An enumeration, once entered, is never overwritten. -/
-lemma listed {i n : ℕ} (hi : i < n) : (S n).list i = (S (i+1)).list i := by
-  change i+1 ≤ n at hi
-  induction n,hi using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih => exact ((hS n).old i hn).trans ih
-
-lemma frequent (x : ℝ) (m : ℕ) : ∃ n ≥ m,
-    Robust (acc n) (acc n) (acc n) (4*(S (n+1)).cost) (err (S (n+1)).fn x) := by
-  by_cases hx : ∃ i, x ∈ range ((S (i+1)).list i)
-  · obtain ⟨i,j,hj⟩ := hx
-    let n := Nat.pair i (Nat.pair j (m+i+1))
-    have hn : m+i+1 ≤ n := (Nat.right_le_pair _ _).trans (Nat.right_le_pair _ _)
-    refine ⟨n,by omega,(hS n).hits x (Or.inr ?_)⟩
-    unfold Stage.target
-    simp only [n,Nat.unpair_pair]
-    rw [listed hS (i := i) (n := n) (by omega)]
-    exact hj.symm
-  · exact ⟨m,le_rfl,(hS m).hits x (Or.inl fun h => hx ⟨m,h⟩)⟩
-
-end Rough
-end
-
-
-open Filter Topology Set MeasureTheory OMA.S_mo_350221
-
-noncomputable section
-namespace Rough
-
-variable {f g : ℝ → ℝ} {p h e t a b c r : ℝ}
 
 lemma scalar_limit {a r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
     (hc : ∀ m n, m ≤ n → |a n - a m| ≤ r m) :
@@ -1888,13 +1922,13 @@ lemma scalar_limit {a r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
 /-- The errors of all secants persist at the limit, since the
 derivatives converge uniformly and the values converge pointwise. -/
 lemma stages_limit {S : ℕ → Stage} (hS : ∀ n, Next n (S n) (S (n+1))) :
-    ∃ f, Differentiable ℝ f ∧ ∀ n, Close (S n).fn f (2*(S n).cost) := by
+    ∃ f, Smooth f ∧ ∀ n, Close (S n).fn f (2*(S n).cost) := by
   have hc : Tendsto (fun n => 2*(S n).cost) atTop (𝓝 0) := by
     simpa using (cost_lim hS).const_mul 2
   have val (x : ℝ) : ∃ y, Tendsto (fun n => (S n).fn x) atTop (𝓝 y) ∧
       ∀ m, |y - (S m).fn x| ≤ 2*(S m).cost * (1+|x|) := by
     apply scalar_limit (by simpa using hc.mul_const (1+|x|))
-    exact fun m n h => (close_later hS h).bound (S m).nice.diff (S n).nice.diff x
+    exact fun m n h => (close_later hS h).bound (S m).reg.diff (S n).reg.diff x
   have der (x : ℝ) : ∃ y, Tendsto (fun n => deriv (S n).fn x) atTop (𝓝 y) ∧
       ∀ m, |y - deriv (S m).fn x| ≤ 2*(S m).cost :=
     scalar_limit hc (fun _ _ h => (close_later hS h).slope x)
@@ -1906,30 +1940,36 @@ lemma stages_limit {S : ℕ → Stage} (hS : ∀ n, Next n (S n) (S (n+1))) :
     rw [Real.dist_eq]
     exact (hG x n).trans_lt hn
   have H : ∀ x, HasDerivAt f (g x) x := hasDerivAt_of_tendstoUniformly hu
-    (Eventually.of_forall fun n x => ((S n).nice.diff x).hasDerivAt) hf
-  refine ⟨f,fun x => (H x).differentiableAt,fun m => ⟨by simpa using hF 0 m,?_⟩⟩
+    (Eventually.of_forall fun n x => ((S n).reg.diff x).hasDerivAt) hf
+  have hcont : Continuous (deriv f) := by
+    rw [show deriv f = g from funext fun x => (H x).deriv]
+    exact hu.continuous (Eventually.of_forall fun n => (S n).reg.cont).frequently
+  refine ⟨f,⟨fun x => (H x).differentiableAt,hcont⟩,fun m => ⟨by simpa using hF 0 m,?_⟩⟩
   intro x
   rw [(H x).deriv]
   exact hG x m
 
-theorem build : ∃ f : ℝ → ℝ, Differentiable ℝ f ∧
+/-- Both of the questions have an affirmative answer. -/
+theorem continuous_example : ∃ f : ℝ → ℝ, ContDiff ℝ 1 f ∧
     ∀ p ∈ Ioo (0:ℝ) 1, roughness f p = 1 := by
   obtain ⟨S,hS⟩ := stages
   obtain ⟨f,hf,ht⟩ := stages_limit hS
-  refine ⟨f,hf,fun p hp => full_of_hit hf hp ?_⟩
+  refine ⟨f,contDiff_one_iff_deriv.mpr ⟨hf.diff,hf.cont⟩,fun p hp => full_of_hit hf.diff hp ?_⟩
   intro d hd
   have ha : Tendsto acc atTop (𝓝 0) := by
     unfold acc
     simpa using (wd_lim.div_const 200).const_mul 10
-  obtain ⟨m,hm⟩ := eventually_atTop.1 (ha.eventually (gt_mem_nhds hd))
-  obtain ⟨n,hn,H⟩ := frequent hS p m
-  refine ⟨acc n,by unfold acc; have := wd_pos n; positivity,hm n hn,H _ ?_⟩
+  obtain ⟨n,hn⟩ := eventually_atTop.1 (ha.eventually (gt_mem_nhds hd))
+  have H := (hS n).hits p ⟨hp.1.le,hp.2.le⟩
+  refine ⟨acc n,by unfold acc; have := wd_pos n; positivity,hn n le_rfl,H _ ?_⟩
   intro u hu _
-  exact ((ht (n+1)).err (S (n+1)).nice.diff hf p hu).trans (by linarith)
+  exact ((ht (n+1)).err (S (n+1)).reg.diff hf.diff p hu).trans (by linarith)
+
+end
 
 end Rough
 end
 
 theorem OMA.solution : type_of% @OMA.S_mo_350221.main := by
-  obtain ⟨f,hf,h⟩ := Rough.build
-  exact ⟨f,hf.differentiableOn,h⟩
+  obtain ⟨f,hf,h⟩ := Rough.continuous_example
+  exact ⟨f,(contDiff_one_iff_deriv.mp hf).1.differentiableOn,h⟩
