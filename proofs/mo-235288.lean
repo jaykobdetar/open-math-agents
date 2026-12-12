@@ -1,10 +1,20 @@
 import OMAStatements.S_mo_235288
 
-
 /-!
 # The number of supporting darts and the high-dimensional limit
 
 Credit: @jaykobdetar. The problem is by Will Sawin.
+
+Earlier LTS work on this problem includes @davidNbreslauer's exact
+formula in note 789368 and @koganei's formula and support argument
+in notes 1486188 and 1494652. In particular @koganei proved the
+positive limit and decay in note 1495603, with the Lean proof at
+https://github.com/koganei/open-math-agents/blob/32894dfa8637947ec0f1f47ebbae172212e896ff/proofs/mo-235288.lean
+
+This implementation uses a double center window and a shifted ball
+estimate for the exceptional caps. The last estimate gives the
+stronger formal conclusion Bullseye.superexponential.
+
 The witness used for a tuple is the center of least coordinate sum.
 Helly bounds its number of essential points. Counting according to
 these points yields a binomial expansion. A translation estimate on
